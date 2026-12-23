@@ -19,6 +19,7 @@ import { buildFountain } from './fountain.js';
 import { createLife } from './life.js';
 import { buildRiver } from './river.js';
 import { segmented } from './controls.js';
+import { coat, createWeather } from './weather.js';
 
 // Measured trees on rock walls come from height errors at cliff edges.
 function offCliffs(points, hf) {
@@ -129,8 +130,10 @@ try {
   time.el.id = 'time-switch';
   ui.append(time.el);
 
+  coat(view.scene);
   view.setView(params.get('view') ?? 'home');
   time.set(view.setTime(params.get('time'))); // draws the shadow map, now that everything is in the scene
+  createWeather({ view, ui, start: params.get('weather') });
   window.__diorama = { ...view, hf, osm, treePoints, labels };
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) showFps(view); // for development, never on the live site
   requestAnimationFrame(() => {

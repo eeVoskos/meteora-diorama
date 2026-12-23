@@ -7,6 +7,7 @@ import { toggle } from './controls.js';
 import { treeWind } from './trees.js';
 import { riverFlow } from './river.js';
 import { night } from './night.js';
+import { gloom } from './weather.js';
 import { P } from './palette.js';
 
 // Wingspans in metres: real ones (1–2 m) vanish from the diorama view, so these read as specks from above
@@ -178,8 +179,8 @@ function build(hf, osm) {
       const p = cloudAt(c, t, hf);
       mesh.position.set(p.x, c.z, -p.y);
       mesh.material.opacity = CLOUD_OPACITY * p.fade;
-      mesh.material.emissiveIntensity = 1 - 0.85 * night.value; // moonlit, not glowing
-      mesh.material.color.setScalar(1 - 0.5 * night.value);
+      mesh.material.emissiveIntensity = (1 - 0.85 * night.value) * (1 - 0.5 * gloom.value); // moonlit, not glowing
+      mesh.material.color.setScalar((1 - 0.5 * night.value) * (1 - 0.3 * gloom.value));
       mesh.visible = p.fade > 0;
     }
     birds.forEach((b, i) => {

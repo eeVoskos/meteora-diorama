@@ -65,6 +65,7 @@ export const P = {
   railing: '#23262E',
   solarPanel: '#26334A',
   solarTank: '#E3E5E6',
+  snow: '#F3F6FA',
   foam: '#EAF6F5',        // falling water, ripples on the river
   river: '#7CC3E6',       // light blue, clearer than the real river's grey-brown, so it reads as water from afar
   // Squares and paved streets use `pavers`, unpaved roads `dirt`; markings and tombs take wall white.
