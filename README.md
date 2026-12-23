@@ -214,7 +214,7 @@ npx wrangler secret put WEATHERXM_API_KEY
 ```
 
 To try Live on your computer, put `WEATHERXM_API_KEY=your-key-here` in `.env` and use `npx wrangler dev`: the plain web server
-above has no `/api/weather`. The Worker (`worker/index.js`) keeps each forecast for three hours, so visitors share a few requests a day.
+above has no `/api/weather`. The Worker (`worker/index.js`) keeps each forecast for an hour, so visitors share one request an hour.
 
 Before it uploads, Wrangler runs `tools/build_site.py`, which copies the files the site needs into `dist/`: `index.html`,
 `src/`, `data/osm.json`, `data/pois.json`, `private/` and `docs/render.jpg`. Nothing else is copied, so your API key and the

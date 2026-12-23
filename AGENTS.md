@@ -81,7 +81,7 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 | `geom.js`, `palette.js` | Geometry helpers and seeded random; every colour |
 
 **Live weather.** `worker/index.js` runs on Cloudflare, not in the page. It answers `/api/weather` with `{ weather }`, one of `sun`, `cloudy`,
-`rain`, `snow`, from the WeatherXM Pro forecast for this hour, which it keeps for three hours to spare the key's quota.
+`rain`, `snow`, from the WeatherXM Pro forecast for this hour, which it keeps for an hour, in memory and in Cloudflare's cache, to spare the key's quota.
 
 **Drawing.** `scene.js` draws on demand. `view.animate(f)` registers a per-frame callback and makes the scene
 redraw continuously until it is removed (only the Nature layer and falling rain or snow do this). `view.onBeforeRender(f)` calls
