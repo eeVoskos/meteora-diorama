@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { pickVisible } from './overlap.js';
 import { icon, say, setCaptionLang, toggle } from './controls.js';
 
-const TITLE = { en: 'Kalampaka & Meteora', el: 'Καλαμπάκα & Μετέωρα' };
+const TITLE = { en: 'Meteora Diorama', el: 'Διόραμα Μετεώρων' };
 // monasteries > settlements > town landmarks > peaks
 const PRI = { monastery: 0, town: 1, landmark: 2, peak: 3 };
 const LIFT = { town: 14, peak: 6 }; // metres above terrain for non-landmark anchors
