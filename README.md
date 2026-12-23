@@ -2,7 +2,7 @@
 
 A 3D model of Kalampaka, Kastraki and the Meteora rocks in Thessaly, Greece, that runs in the browser.
 
-![The Meteora rocks above Kalampaka at dusk, drawn by the page](docs/render.jpg)
+![The Holy Trinity monastery on its rock pillar at dawn, with Kalampaka behind, drawn by the page](docs/render.jpg)
 
 Live demo: https://meteora-diorama.stheo.dev
 
@@ -212,7 +212,8 @@ npx wrangler deploy
 ```
 
 - The first command assembles `dist/` from an allow-list: `index.html`, `src/`, `data/osm.json`,
-  `data/pois.json` and `private/`.
+  `data/pois.json`, `private/` and `docs/render.jpg`, the picture shown when the link is shared. The tags for that
+  preview, at the top of `index.html`, hold the full address of the site: change it if yours differs.
   The API key, the downloaded tiles and anything else in the folder are never copied.
 - The second uploads `dist/`. Wrangler asks you to log in and which account to use; `wrangler.jsonc` names no
   account. `npx wrangler dev` previews the Worker locally.
