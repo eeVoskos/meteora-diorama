@@ -1,8 +1,8 @@
-// HTML name labels and pins over the canvas, plus their controls: a Labels toggle with per-kind filter chips, and EN / ΕΛ.
+// HTML name labels and pins over the canvas, plus their controls: a Labels toggle with per-kind filter chips, and the language button.
 // A pin opens the place's info card.
 import * as THREE from 'three';
 import { pickVisible } from './overlap.js';
-import { say, setCaptionLang, toggle, segmented } from './controls.js';
+import { icon, say, setCaptionLang, toggle } from './controls.js';
 
 const TITLE = { en: 'Kalampaka & Meteora', el: 'Καλαμπάκα & Μετέωρα' };
 // monasteries > settlements > town landmarks > peaks
@@ -33,7 +33,7 @@ export function glyph(k) {
 // landmarks: [{ id, en, el, top? }] where top = highest point of the built model (m a.s.l.).
 // needles: [{ x, y, top }] from heights.json; a place within 20 m of one is labelled at its top.
 // card: { open(place, lead, opener), close() } from card.js.
-export function createLabels({ places, landmarks, needles = [], hf, camera, canvas, ui, card }) {
+export function createLabels({ places, landmarks, needles = [], hf, camera, canvas, ui, bar, card }) {
   const byId = new Map(landmarks.map((l) => [l.id, l]));
   const layer = document.createElement('div');
   layer.id = 'labels';
@@ -90,15 +90,20 @@ export function createLabels({ places, landmarks, needles = [], hf, camera, canv
     return c;
   });
   kindRow.append(...kindChips);
-  const main = toggle({ en: 'Labels', el: 'Ονόματα' }, (on) => setVisible(on), { id: 'labels-toggle' });
+  const main = toggle({ en: 'Labels', el: 'Ονόματα' }, (on) => setVisible(on), { id: 'labels-toggle', lead: icon('pin') });
   main.setAttribute('aria-controls', 'label-kinds');
   main.setAttribute('aria-expanded', 'false');
-  const langSeg = segmented({ en: 'Language', el: 'Γλώσσα' }, [
-    { value: 'en', text: { en: 'EN', el: 'EN' }, label: { en: 'English', el: 'English' } },
-    { value: 'el', text: { en: 'ΕΛ', el: 'ΕΛ' }, label: { en: 'Ελληνικά', el: 'Ελληνικά' } },
-  ], 'en', (l) => setLang(l));
-  langSeg.el.id = 'lang-switch';
-  ui.append(main, kindRow, langSeg.el);
+  bar.append(main);
+  ui.append(kindRow);
+  // Names the language it switches to, in that language.
+  const langButton = say(document.createElement('button'), { en: 'ΕΛ', el: 'EN' });
+  langButton.type = 'button';
+  langButton.id = 'lang';
+  langButton.className = 'corner';
+  say(langButton, { en: 'Ελληνικά', el: 'English' }, 'aria-label');
+  say(langButton, { en: 'el', el: 'en' }, 'lang');
+  langButton.addEventListener('click', () => setLang(lang === 'en' ? 'el' : 'en'));
+  document.getElementById('info').before(langButton);
 
   const v = new THREE.Vector3();
   function measure() { for (const it of items) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } }
@@ -138,7 +143,6 @@ export function createLabels({ places, landmarks, needles = [], hf, camera, canv
     document.documentElement.lang = lang;
     document.title = TITLE[lang];
     setCaptionLang(lang);
-    langSeg.set(lang);
     for (const it of items) { it.el.textContent = it.names[lang]; it.pin.setAttribute('aria-label', it.names[lang]); }
     if (visible) measure();
     update();

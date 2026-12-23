@@ -66,6 +66,13 @@ export const P = {
   solarPanel: '#26334A',
   solarTank: '#E3E5E6',
   snow: '#F3F6FA',
+  // The pictures on the time and weather buttons: the sheet's rocks, roofs and fields in each time's light. cloud: [grey, rain].
+  postcard: {
+    dawn: { light: '#FFF3DC', far: '#A79DAE', near: '#A8978A', shade: '#857A78', wall: '#F2E3D2', roof: '#C2623A', ground: '#7F8A4F', cloud: ['#DAD6D6', '#8B8A90'], drop: '#E4E9EE', snow: '#EDE6EA' },
+    day: { light: '#FFFFFF', far: '#93A3AE', near: '#A8A195', shade: '#86837B', wall: '#F2EEE4', roof: '#C2623A', ground: '#7FA046', cloud: ['#E6EAED', '#87919A'], drop: '#E4EDF4', snow: '#F3F6FA' },
+    dusk: { light: '#FFE2B8', far: '#8A7B98', near: '#9A7F74', shade: '#6F5F66', wall: '#F0D3B8', roof: '#A9553A', ground: '#69693F', cloud: ['#CFC5C8', '#7C7882'], drop: '#DDDFE8', snow: '#E6DBE2' },
+    night: { light: '#F1EFE2', far: '#34436F', near: '#46527A', shade: '#2C375C', wall: '#7F88A8', roof: '#6B4550', ground: '#17233F', cloud: ['#4B5878', '#33405F'], drop: '#8FA6CE', snow: '#9FAFD2' },
+  },
   foam: '#EAF6F5',        // falling water, ripples on the river
   river: '#7CC3E6',       // light blue, clearer than the real river's grey-brown, so it reads as water from afar
   // Squares and paved streets use `pavers`, unpaved roads `dirt`; markings and tombs take wall white.

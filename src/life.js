@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBirds, birdAt, clearance, makeClouds, cloudAt } from './lifeplan.js';
 import { makeTraffic, stepAgent } from './traffic.js';
-import { toggle } from './controls.js';
+import { icon, toggle } from './controls.js';
 import { treeWind } from './trees.js';
 import { riverFlow } from './river.js';
 import { night } from './night.js';
@@ -20,14 +20,14 @@ const CAR_COLOURS = ['#8a8d91', '#d8d6d0', '#3f4a5a', '#7a3b34', '#2f3133', '#6d
 const CLOTHES = ['#3c5a7a', '#7d3c3c', '#e2ddd0', '#4d5b3a', '#2d2d33', '#a8783f', '#6c4f7a'];
 const SKIN = '#c99a78';
 
-export function createLife({ view, hf, ui, osm }) {
+export function createLife({ view, hf, bar, osm }) {
   let layer = null, stop = null, t = 0;
   view.onBeforeRender((mpp) => {
     treeWind(t, stop ? mpp : Infinity); // trees sway only while the layer is on and zoomed in
     riverFlow(t);
   });
   const on = !matchMedia('(prefers-reduced-motion: reduce)').matches; // starts on, except for people who ask for less motion
-  ui.append(toggle({ en: 'Nature', el: 'Φύση' }, show, { id: 'nature-toggle', on }));
+  bar.append(toggle({ en: 'Nature', el: 'Φύση' }, show, { id: 'nature-toggle', lead: icon('leaf'), on }));
   if (on) show(true);
 
   function show(on) {

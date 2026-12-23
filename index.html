@@ -44,36 +44,72 @@
   #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
     padding: 0 max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
   #dock > * { pointer-events: auto; }
-  #ui { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; box-sizing: border-box; max-width: min(100%, 760px);
-    padding: 5px; border-radius: 18px; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    background: rgba(246, 243, 235, .92); border: 1px solid rgba(43, 42, 40, .16); box-shadow: 0 8px 24px -10px rgba(43, 42, 40, .5); }
-  #ui:empty { display: none; } /* while loading */
-  #ui button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 14px;
-    font: inherit; font-weight: 600; color: #2b2a28; cursor: pointer; background: transparent; border: 0; border-radius: 999px; }
+  /* One surface of a fixed width: the row of buttons stays where it is and what a button opens grows upwards from it. */
+  #ui { display: flex; flex-direction: column-reverse; box-sizing: border-box; width: min(100%, 420px); border-radius: 20px; overflow: hidden;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background: rgba(246, 243, 235, .98); border: 1px solid rgba(43, 42, 40, .16); box-shadow: 0 8px 24px -10px rgba(43, 42, 40, .5); }
+  #ui:not(:has(button)) { display: none; } /* while loading */
+  #ui button { font: inherit; font-weight: 600; color: #2b2a28; cursor: pointer; background: transparent; border: 0; padding: 0; }
   #ui button:hover { background: rgba(43, 42, 40, .08); }
-  #ui .chip { box-shadow: inset 0 0 0 1px rgba(43, 42, 40, .28); }
-  #ui .chip[aria-pressed="true"], #ui [role="radio"][aria-checked="true"] { background: #5B5A58; color: #fff; box-shadow: none; }
-  .seg { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(43, 42, 40, .08); }
-  #weather { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
-  #weather > span { font-size: 12px; font-weight: 600; }
-  /* Label kinds: an extra row on top of the bar while labels are on; the chips double as the pin legend. */
-  #label-kinds { order: -1; flex: 1 0 100%; display: flex; justify-content: safe center; gap: 4px; overflow-x: auto; scrollbar-width: none;
-    padding: 0 2px 5px; border-bottom: 1px solid rgba(43, 42, 40, .12); touch-action: pan-x; }
-  #label-kinds[hidden] { display: none; }
-  #ui .kind { flex: none; padding: 0 12px 0 9px; font-weight: 500; white-space: nowrap; color: #6d6a64; box-shadow: none; }
+  #ui svg { display: block; }
+  #bar { display: flex; gap: 4px; padding: 6px; }
+  #bar .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; height: 52px; padding: 0 6px; font-size: 12px; line-height: 1; border-radius: 14px; }
+  .icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #ui .chip[aria-pressed="true"] { background: #5B5A58; color: #fff; }
+  #ui #sky-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px 0 5px; text-align: left; border-radius: 14px; }
+  #ui #sky-button[aria-expanded="true"] { background: rgba(43, 42, 40, .08); }
+  .postcard { display: block; overflow: hidden; border-radius: 10px; }
+  .postcard svg { width: 100%; height: 100%; }
+  #sky-button .postcard { flex: none; width: 58px; height: 42px; }
+  .names { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+  .names b { font-weight: 700; }
+  .names .weather { font-size: 12px; font-weight: 500; }
+  #sky-button.live .weather::after, .dot { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #A9553A; }
+  #live-toggle[aria-pressed="false"] .dot { background: rgba(43, 42, 40, .4); }
+  #sky-button.live .weather::after { margin-left: 5px; vertical-align: 1px; }
+  .chevron { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #sky-button[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  /* What the sky button opens: pictures to choose from. */
+  #sky-panel { display: grid; gap: 12px; padding: 12px 12px 8px; border-bottom: 1px solid rgba(43, 42, 40, .12); }
+  #sky-panel[hidden] { display: none; }
+  #sky-panel section { min-width: 0; }
+  .head { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 2px; font-weight: 700; }
+  .head .status { flex: 1; font-size: 12px; font-weight: 500; text-align: right; }
+  #ui #live-toggle { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 13px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(43, 42, 40, .28); }
+  #ui #live-toggle[aria-pressed="true"] { box-shadow: none; }
+  #live-toggle[aria-pressed="true"] .dot { background: #F0A080; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px -4px 0; }
+  .seg button { min-width: 0; font-size: 12px; line-height: 1.2; border-radius: 14px; }
+  #ui .seg button { display: grid; gap: 5px; padding: 4px 4px 6px; font-weight: 500; }
+  .seg .postcard { aspect-ratio: 64 / 44; }
+  #ui .seg [aria-checked="true"] { font-weight: 700; }
+  .seg [aria-checked="true"] .postcard { box-shadow: 0 0 0 2px #F6F3EB, 0 0 0 4px #2b2a28; }
+  /* Label kinds: a row above the bar while labels are on, out of the way of the sky panel; the chips double as the pin legend. */
+  #label-kinds { display: flex; justify-content: safe center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+    padding: 6px; border-bottom: 1px solid rgba(43, 42, 40, .12); touch-action: pan-x; }
+  #label-kinds[hidden], #sky-panel:not([hidden]) ~ #label-kinds, #label-kinds:has(~ #sky-panel:not([hidden])) { display: none; }
+  #ui .kind { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px 0 8px; font-size: 13px; font-weight: 500; white-space: nowrap; color: #6d6a64; border-radius: 999px; }
   #ui .kind .glyph { opacity: .4; filter: grayscale(1); }
   #ui .kind[aria-pressed="true"] { background: #fff; color: #2b2a28; box-shadow: inset 0 0 0 1px rgba(43, 42, 40, .2); }
   #ui .kind[aria-pressed="true"] .glyph { opacity: 1; filter: none; }
-  #ui button:focus-visible, #card:focus-visible, #card button:focus-visible, #by a:focus-visible, #about a:focus-visible, #info:focus-visible, .pin:focus-visible { outline: 3px solid #2F5FA8; outline-offset: 2px; }
-  @media (max-width: 420px) { #dock { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); } #ui { gap: 4px; } #ui button { padding: 0 9px; } #ui .kind { padding: 0 10px 0 7px; } }
-  /* Smallest or short screens: one row that scrolls sideways; the kind chips sit inline right after Labels. */
-  @media (max-width: 360px), (max-height: 500px) {
-    #ui { flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
-    #ui > * { flex: none; }
-    #label-kinds { order: 0; padding: 0 4px; border: 0; border-inline: 1px solid rgba(43, 42, 40, .12); overflow: visible; }
-    #dock #by { padding: 1px 6px; }
+  #ui button:focus-visible, #card:focus-visible, #card button:focus-visible, #by a:focus-visible, #about a:focus-visible, .corner:focus-visible, .pin:focus-visible { outline: 3px solid #2F5FA8; outline-offset: 2px; }
+  #ui button:focus-visible { outline-offset: -3px; } /* the bar clips what sticks out */
+  @media (max-width: 919px) { #dock:has(#sky-panel:not([hidden])) #card { display: none; } } /* no room for both; it comes back */
+  @media (max-width: 380px) { #bar { gap: 2px; padding: 5px; } #bar .chip { min-width: 56px; padding: 0 3px; font-size: 11px; } #ui #sky-button { gap: 7px; padding-right: 6px; } #sky-button .postcard { width: 48px; }
+    #ui .kind { gap: 4px; padding: 0 8px 0 6px; font-size: 12px; } #label-kinds { gap: 3px; } }
+  @media (max-width: 340px) { #ui .chevron { display: none; } #bar .chip { min-width: 52px; } #ui #sky-button { gap: 5px; padding: 0 2px 0 4px; } #sky-button .postcard { width: 40px; } }
+  /* Low screens, such as a phone on its side: time and weather next to each other. */
+  @media (max-height: 500px) {
+    #ui:has(#sky-panel:not([hidden])) { width: min(100%, 720px); }
+    #sky-panel { grid-template-columns: 1fr 1fr; gap: 20px; padding-top: 6px; }
   }
-  @media (prefers-reduced-motion: no-preference) { #ui button { transition: background-color .12s, color .12s; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #ui button { transition: background-color .15s, color .15s; }
+    .chevron { transition: transform .2s cubic-bezier(.2, .8, .3, 1); }
+    .seg .postcard { transition: box-shadow .15s; }
+    #sky-panel, #label-kinds { animation: unfold .22s cubic-bezier(.2, .8, .3, 1); }
+    @keyframes unfold { from { opacity: 0; transform: translateY(12px); } }
+  }
   #by { max-width: 100%; box-sizing: border-box; padding: 2px 8px; font-size: 11px; text-align: center; border-radius: 4px; background: rgba(246, 243, 235, .78); }
   #by a { font-weight: 600; }
   #by a, #about a { color: inherit; text-underline-offset: 2px; }
@@ -82,20 +118,21 @@
      screens keep it stacked under the bar, where it cannot collide with it. */
   @media (min-width: 920px) and (min-height: 501px) {
     #dock { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-    #ui { max-width: min(760px, calc(100vw - 480px)); } /* leaves the corner (and its mirror) clear of the bar */
     #by { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
   }
-  /* Top corners: the title on the left, the about button on the right. The title lets the pointer through to the model. */
-  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 84px);
+  /* Top corners: the title on the left, the language and about buttons on the right. The title lets the pointer through to the model. */
+  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 128px);
     pointer-events: none; user-select: none; -webkit-user-select: none; text-shadow: 0 0 2px rgba(246, 243, 235, .9), 0 0 8px rgba(246, 243, 235, .9); }
   #title h1 { margin: 0; font: 700 22px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -.01em; }
   #title p { margin: 3px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-  #info { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0;
-    font: italic 700 19px/1 Georgia, serif; color: #2b2a28; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent;
+  .corner { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0;
+    font: 700 13px/1 system-ui, sans-serif; color: #2b2a28; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent;
     background: rgba(246, 243, 235, .92); border: 1px solid rgba(43, 42, 40, .16); box-shadow: 0 8px 24px -10px rgba(43, 42, 40, .5); }
-  #info:hover { background: #fff; }
+  .corner:hover { background: #fff; }
+  #info { font: italic 700 19px/1 Georgia, serif; }
+  #lang { right: calc(max(10px, env(safe-area-inset-right)) + 48px); }
   /* Frame rate, only when the page is served from this computer (main.js). */
-  #fps { position: fixed; z-index: 2; top: max(18px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 48px); padding: 2px 8px;
+  #fps { position: fixed; z-index: 2; top: max(18px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 96px); padding: 2px 8px;
     font-size: 12px; font-variant-numeric: tabular-nums; border-radius: 4px; pointer-events: none; background: rgba(246, 243, 235, .78); }
   #fps:empty { display: none; }
   /* No display here: a closed popover is hidden by the browser's own rule. */
@@ -175,7 +212,7 @@
 </div>
 <noscript><p>This page needs JavaScript to draw the model.</p></noscript>
 <header id="title"><h1>Kalampaka &amp; Meteora</h1><p>Thessaly, Greece</p></header>
-<button id="info" type="button" popovertarget="about" aria-label="About this model">i</button>
+<button id="info" class="corner" type="button" popovertarget="about" aria-label="About this model">i</button>
 <div id="about" popover>
 <p>A 3D model of Kalampaka, Kastraki and the Meteora rocks. Buildings, roads and names come from the map; terrain, building heights, trees and ground cover are measured from aerial imagery.</p>
 <p>Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</p>
@@ -183,7 +220,7 @@
 <p>Weather powered by <a href="https://weatherxm.com" target="_blank" rel="noopener">WeatherXM</a></p>
 </div>
 <div id="dock">
-<div id="ui"></div>
+<div id="ui"><div id="bar"></div></div>
 <footer id="by">Made with <span aria-label="love">♥</span> by <a href="https://stheo.dev" target="_blank" rel="noopener">stheo.dev</a></footer>
 </div>
 <script type="module" src="src/main.js" onerror="showLoadError(location.protocol === 'file:' ? 'Open this page from a web server, not as a local file.' : 'Could not load the 3D library. Check your connection and reload.')"></script>
