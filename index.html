@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kalampaka &amp; Meteora</title>
+<title>Meteora Diorama</title>
 <meta name="description" content="Explore the Meteora rocks, their six monasteries and the town of Kalampaka in 3D, from dawn to night, in sun, rain or snow.">
 <!-- Preview when the link is shared. Needs full addresses: change both when the site moves. The picture is docs/render.jpg (tools/build_site.py);
      raise v when it changes, or sites that keep a copy go on showing the old one. -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meteora-diorama.stheo.dev/">
-<meta property="og:title" content="Kalampaka &amp; Meteora in 3D">
+<meta property="og:title" content="Meteora Diorama: Meteora and Kalampaka in 3D">
 <meta property="og:description" content="Explore the Meteora rocks, their six monasteries and the town of Kalampaka in 3D, from dawn to night, in sun, rain or snow.">
 <meta property="og:image" content="https://meteora-diorama.stheo.dev/render.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="840">
 <meta property="og:image:alt" content="3D model of the Holy Trinity monastery on its rock pillar, in three strips: cliffs under snow, the monastery at dawn and Kalampaka lit up at night">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3CclipPath%20id='c'%3E%3Crect%20width='32'%20height='32'%20rx='7'/%3E%3C/clipPath%3E%3Cg%20clip-path='url%28%23c%29'%3E%3Crect%20width='32'%20height='32'%20fill='%238FBDE6'/%3E%3Cpath%20d='M3%2029V19q0-4%204-4t4%204v10z'%20fill='%235B5A58'/%3E%3Cpath%20d='M21%2029V17q0-4%204-4t4%204v12z'%20fill='%235B5A58'/%3E%3Cpath%20d='M11%2029V13q0-5%205.5-5T22%2013v16z'%20fill='%2386837B'/%3E%3Crect%20x='13'%20y='5.2'%20width='7'%20height='3.4'%20fill='%23F2EEE4'/%3E%3Cpath%20d='M12%205.6l4.5-3.2%204.5%203.2z'%20fill='%23C2623A'/%3E%3Crect%20y='26'%20width='32'%20height='6'%20fill='%237FA046'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="src/logo.svg">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8FBDE6; font: 14px/1.4 system-ui, sans-serif; color: #2b2a28; touch-action: none; overscroll-behavior: none; }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; overscroll-behavior: none; }
@@ -127,10 +127,11 @@
     #by { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
   }
   /* Top corners: the title on the left, the language and about buttons on the right. The title lets the pointer through to the model. */
-  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 128px);
+  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 128px); display: flex; align-items: center; gap: 9px;
     pointer-events: none; user-select: none; -webkit-user-select: none; text-shadow: 0 0 2px rgba(246, 243, 235, .9), 0 0 8px rgba(246, 243, 235, .9); }
-  #title h1 { margin: 0; font: 700 22px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -.01em; }
-  #title p { margin: 3px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  #title img { flex: none; width: 42px; height: 42px; }
+  #title h1 { margin: 0; font: 700 21px/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -.01em; }
+  #title p { margin: 4px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
   .corner { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0;
     font: 700 13px/1 system-ui, sans-serif; color: #2b2a28; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent;
     background: rgba(246, 243, 235, .92); border: 1px solid rgba(43, 42, 40, .16); box-shadow: 0 8px 24px -10px rgba(43, 42, 40, .5); }
@@ -162,6 +163,8 @@
   #card-go { margin-top: 10px; min-height: 36px; padding: 0 16px; font: inherit; font-weight: 600; color: #fff; cursor: pointer; background: #5B5A58; border: 0; border-radius: 999px; }
   #card-go:hover { background: #2b2a28; }
   @media (min-width: 920px) and (min-height: 501px) {
+    #title img { width: 52px; height: 52px; }
+    #title h1 { font-size: 27px; }
     #card { position: fixed; left: max(14px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 64px); width: 320px; max-height: calc(100vh - 190px); }
   }
   .pin.on .glyph circle { stroke: #2b2a28; stroke-width: 2.6; } /* the place whose card is open */
@@ -217,7 +220,7 @@
 <span id="loading">Loading…</span>
 </div>
 <noscript><p>This page needs JavaScript to draw the model.</p></noscript>
-<header id="title"><h1>Kalampaka &amp; Meteora</h1><p>Thessaly, Greece</p></header>
+<header id="title"><img src="src/logo.svg" alt="" width="48" height="48"><div><h1>Meteora Diorama</h1><p>Kalampaka, Greece</p></div></header>
 <button id="info" class="corner" type="button" popovertarget="about" aria-label="About this model">i</button>
 <div id="about" popover>
 <p>A 3D model of Kalampaka, Kastraki and the Meteora rocks. Buildings, roads and names come from the map; terrain, building heights, trees and ground cover are measured from aerial imagery.</p>
