@@ -3,7 +3,7 @@
 A 3D model of Kalampaka, Kastraki and the Meteora rocks in Thessaly, Greece. It runs in the browser:
 [meteora-diorama.stheo.dev](https://meteora-diorama.stheo.dev).
 
-![The Holy Trinity monastery on its rock pillar at dawn, with Kalampaka behind, drawn by the page](docs/render.jpg)
+![The Holy Trinity monastery on its rock pillar at dawn, between cliffs under snow and Kalampaka at night, drawn by the page](docs/render.jpg)
 
 The model covers 4.2 × 3.8 km of real terrain, with the rock pillars at their true shapes and heights. On it stand
 about 3,100 buildings with measured heights, and about 170,000 trees planted where aerial imagery shows trees and
@@ -39,7 +39,8 @@ Drag to orbit, scroll or pinch to zoom, and drag with the right button or two fi
 The bar at the bottom has the rest:
 
 - The sky button, at the left, shows the time of day and the weather and opens both: dawn, day, dusk or night, with sun, cloud, rain
-  or snow. Live follows the weather in Kalampaka this hour, from the [WeatherXM](https://weatherxm.com) forecast.
+  or snow. Live follows Kalampaka as it is now: the time from where the sun stands there, the weather from the
+  [WeatherXM](https://weatherxm.com) forecast.
 - Labels, which are off at first. Turn them on and click a pin to open its card; "Go there" moves the camera to the
   place. You can filter the pins by settlements, monasteries, points of interest and rocks.
 - Nature, which is everything that moves. It starts on, unless your system asks for reduced motion.
@@ -58,7 +59,7 @@ Add `?view=<name>` to the address to open the page at a certain spot, `?time=<ti
 | `view`, landmarks | `great-meteoron`, `varlaam`, `roussanou`, `st-nicholas`, `holy-trinity`, `st-stephen`, `dormition`, `agios-vissarion`, `agios-konstantinos`, `town-hall`, `station`, `museum` |
 | `view`, other places | Any id in `data/pois.json`, such as `st-barbara` |
 | `time` | `dawn`, `day`, `dusk`, `night` |
-| `weather` | `sun` (as it opens), `cloudy`, `rain`, `snow`, `live` |
+| `weather` | `sun` (as it opens), `cloudy`, `rain`, `snow`, or `live`, which sets the time too |
 
 ## How it works
 
@@ -204,8 +205,8 @@ npx wrangler deploy
 Wrangler asks you to log in and which account to use. If your login has only one account, it uses that one without asking.
 `npx wrangler dev` previews the Worker locally.
 
-The Live weather needs a [WeatherXM Pro](https://pro.weatherxm.com) API key. Without one everything else works, and Live says
-it is not available. Store the key as a secret after the first deploy; Wrangler asks for it, so it never ends up in a file:
+The Live weather needs a [WeatherXM Pro](https://pro.weatherxm.com) API key. Without one everything else works, and Live
+follows only the time. Store the key as a secret after the first deploy; Wrangler asks for it, so it never ends up in a file:
 
 ```bash
 npx wrangler secret put WEATHERXM_API_KEY
@@ -220,7 +221,7 @@ downloaded tiles stay on your machine. To use another static host, run `python3 
 the contents of `dist/`.
 
 `docs/render.jpg` is the picture people see when the link is shared. The tags for that preview, at the top of `index.html`,
-contain the site's full address, so change them if yours is different.
+contain the site's full address, so change them if yours is different. When the picture changes, raise the number after `?v=` there.
 
 ## Model another place
 
@@ -239,7 +240,7 @@ Solar API coverage and quality vary, so run `tools/probe_google.py <lat> <lon>` 
 - Put the camera position in the address, so a link opens on exactly what you see.
 - Fly to a place smoothly when you press "Go there". Now the camera jumps.
 - Add a guided tour of the six monasteries, with their cards.
-- Take the wind and the time of day from the current weather and sun position in Kalampaka too.
+- Take the wind from the current weather in Kalampaka too.
 - Add a list of places to browse and search.
 
 ## Credits and licences

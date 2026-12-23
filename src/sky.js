@@ -1,13 +1,15 @@
 // Time of day and weather: the button at the left of the bar, which shows the sky as it is, and the panel it opens.
-// Every choice is a small picture of what it would look like with the rest left as it is.
+// Every choice is a small picture of what it would look like with the rest left as it is. Live sets both as they are in Kalampaka.
 import { say, segmented, toggle } from './controls.js';
+import { timeOfDay } from './daytime.js';
 import { postcard } from './postcard.js';
 import { skyOf } from './scene.js';
 import { createWeather } from './weather.js';
 
 const TIME = { dawn: { en: 'Dawn', el: 'Αυγή' }, day: { en: 'Day', el: 'Μέρα' }, dusk: { en: 'Dusk', el: 'Δύση' }, night: { en: 'Night', el: 'Νύχτα' } };
 const WEATHER = { sun: { en: 'Sun', el: 'Ήλιος' }, cloudy: { en: 'Cloudy', el: 'Συννεφιά' }, rain: { en: 'Rain', el: 'Βροχή' }, snow: { en: 'Snow', el: 'Χιόνι' } };
-const REFRESH = 15 * 60e3; // ms between two looks at the live weather
+const REFRESH = 15 * 60e3; // ms between two looks at the live time and weather
+const NOW = { en: 'As it is in Kalampaka now', el: 'Όπως είναι τώρα στην Καλαμπάκα' };
 
 const make = (tag, className, ...children) => {
   const n = document.createElement(tag);
@@ -25,17 +27,16 @@ export function createSky({ view, ui, bar, time, weather }) {
 
   const choices = (names, lead) => Object.entries(names).map(([value, text]) => ({ value, text, lead: lead(value) }));
   const times = segmented({ en: 'Time of day', el: 'Ώρα της ημέρας' }, choices(TIME, (t) => card(t, null)), now.time,
-    (t) => { now.time = view.setTime(t); paint(); });
+    (t) => { setLive(false); setTime(t); });
   const kinds = segmented({ en: 'Weather', el: 'Καιρός' }, choices(WEATHER, (w) => card(null, w)), 'sun',
     (w) => { setLive(false); setWeather(w); });
   const live = toggle({ en: 'Live', el: 'Live' }, setLive, { id: 'live-toggle', lead: make('span', 'dot') });
-  say(live, { en: 'Live weather in Kalampaka', el: 'Live καιρός στην Καλαμπάκα' }, 'aria-label');
-  const status = make('span', 'status');
+  say(live, { en: 'Live time and weather in Kalampaka', el: 'Live ώρα και καιρός στην Καλαμπάκα' }, 'aria-label');
+  const status = say(make('span', 'status'), NOW);
   status.setAttribute('role', 'status');
 
-  const head = (text, ...rest) => make('div', 'head', say(make('span', ''), text), ...rest);
-  const panel = make('div', '', make('section', '', head({ en: 'Time of day', el: 'Ώρα της ημέρας' }), times.el),
-    make('section', '', head({ en: 'Weather', el: 'Καιρός' }, status, live), kinds.el));
+  const part = (text, choice) => make('section', '', say(make('div', 'head'), text), choice.el);
+  const panel = make('div', '', make('div', 'now', status, live), part({ en: 'Time of day', el: 'Ώρα της ημέρας' }, times), part({ en: 'Weather', el: 'Καιρός' }, kinds));
   panel.id = 'sky-panel';
   panel.hidden = true;
 
@@ -70,6 +71,11 @@ export function createSky({ view, ui, bar, time, weather }) {
     say(timeName, TIME[now.time]);
     say(weatherName, WEATHER[now.weather]);
   }
+  function setTime(t) {
+    now.time = view.setTime(t); // redraws the shadows
+    times.set(t);
+    paint();
+  }
   function setWeather(w) {
     now.weather = w;
     kinds.set(w);
@@ -83,12 +89,14 @@ export function createSky({ view, ui, bar, time, weather }) {
     watch = on ? { answered: false } : null;
     live.setAttribute('aria-pressed', String(on));
     button.classList.toggle('live', on);
-    say(status, on ? { en: 'Checking…', el: 'Έλεγχος…' } : { en: '', el: '' });
+    say(status, on ? { en: 'Checking…', el: 'Έλεγχος…' } : NOW);
     if (!on) return;
     watch.timer = setInterval(look, REFRESH, watch);
     look(watch);
   }
   async function look(mine) {
+    const t = timeOfDay(Date.now());
+    if (t !== now.time) setTime(t);
     let kind;
     try {
       const res = await fetch('/api/weather', { signal: AbortSignal.timeout(10000) });
@@ -97,12 +105,12 @@ export function createSky({ view, ui, bar, time, weather }) {
     if (mine !== watch) return;
     if (WEATHER[kind]) {
       mine.answered = true;
-      say(status, { en: 'Kalampaka, right now', el: 'Στην Καλαμπάκα, τώρα' });
-      setWeather(kind);
-    } else if (!mine.answered) { // a later miss keeps the last answer and tries again
-      setLive(false);
-      say(status, { en: 'Not available right now', el: 'Δεν είναι διαθέσιμος τώρα' });
-      open(true); // a link with ?weather=live must say why nothing changed
+      say(status, NOW);
+      if (kind !== now.weather) setWeather(kind);
+    } else if (!mine.answered) { // the time is right all the same; after a first answer, a miss keeps that one
+      say(status, { en: 'Only the time: no weather right now', el: 'Μόνο η ώρα: δεν έχουμε καιρό τώρα' });
+      if (!mine.told) open(true); // a link with ?weather=live must say why the weather did not change
+      mine.told = true;
     }
   }
 

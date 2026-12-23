@@ -73,7 +73,7 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 | `facades.js` | Balconies, awnings, chimneys, solar heaters and stairheads of the generic buildings, merged into two meshes |
 | `landmarks/` | `registry.js` (metadata), `kit.js` (shared parts and materials), `index.js` (placement), one module per landmark |
 | `trees.js` | Instanced trees in 300 m tiles, three detail levels picked per tile, wind sway in the vertex shader |
-| `sky.js`, `postcard.js` | The sky button and its panel (time, weather, Live); the little pictures on them, drawn as SVG text |
+| `sky.js`, `postcard.js`, `daytime.js` | The sky button and its panel (time, weather, Live); the little pictures on them, drawn as SVG text; the time of day in Kalampaka from the sun's height, for Live |
 | `weather.js` | Falling rain and snow (laid over the picture, not in the model), and `coat`, which lets every standard material turn white or wet |
 | `river.js` | The water strip on the river's measured course; its ripples move only while the Nature layer is on |
 | `labels.js`, `overlap.js`, `controls.js` | HTML labels and pins, overlap culling, the control bar |
