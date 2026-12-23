@@ -1,6 +1,6 @@
 // Time of day and weather: the button at the left of the bar, which shows the sky as it is, and the panel it opens.
 // Every choice is a small picture of what it would look like with the rest left as it is. Live sets both as they are in Kalampaka.
-import { say, segmented, toggle } from './controls.js';
+import { say, segmented } from './controls.js';
 import { timeOfDay } from './daytime.js';
 import { postcard } from './postcard.js';
 import { skyOf } from './scene.js';
@@ -30,13 +30,20 @@ export function createSky({ view, ui, bar, time, weather }) {
     (t) => { setLive(false); setTime(t); });
   const kinds = segmented({ en: 'Weather', el: 'Καιρός' }, choices(WEATHER, (w) => card(null, w)), 'sun',
     (w) => { setLive(false); setWeather(w); });
-  const live = toggle({ en: 'Live', el: 'Live' }, setLive, { id: 'live-toggle', lead: make('span', 'dot') });
+  // The whole row is the switch. What it says while looking or failing is also in `spoken`, as a button's own text is not announced when it changes.
+  const status = say(make('span', 'status'), NOW), spoken = make('span', 'unseen');
+  const live = make('button', '', make('span', 'names', make('b', '', 'Live'), status), make('span', 'switch'));
+  live.type = 'button';
+  live.id = 'live-toggle';
+  live.setAttribute('role', 'switch');
+  live.setAttribute('aria-checked', 'false');
   say(live, { en: 'Live time and weather in Kalampaka', el: 'Live ώρα και καιρός στην Καλαμπάκα' }, 'aria-label');
-  const status = say(make('span', 'status'), NOW);
-  status.setAttribute('role', 'status');
+  live.addEventListener('click', () => setLive(!watch));
+  spoken.setAttribute('role', 'status');
+  const tell = (text) => { say(status, text); say(spoken, text === NOW ? { en: '', el: '' } : text); };
 
   const part = (text, choice) => make('section', '', say(make('div', 'head'), text), choice.el);
-  const panel = make('div', '', make('div', 'now', status, live), part({ en: 'Time of day', el: 'Ώρα της ημέρας' }, times), part({ en: 'Weather', el: 'Καιρός' }, kinds));
+  const panel = make('div', '', make('div', 'now', live, spoken), part({ en: 'Time of day', el: 'Ώρα της ημέρας' }, times), part({ en: 'Weather', el: 'Καιρός' }, kinds));
   panel.id = 'sky-panel';
   panel.hidden = true;
 
@@ -87,9 +94,9 @@ export function createSky({ view, ui, bar, time, weather }) {
   function setLive(on) {
     clearInterval(watch?.timer);
     watch = on ? { answered: false } : null;
-    live.setAttribute('aria-pressed', String(on));
+    live.setAttribute('aria-checked', String(on));
     button.classList.toggle('live', on);
-    say(status, on ? { en: 'Checking…', el: 'Έλεγχος…' } : NOW);
+    tell(on ? { en: 'Checking…', el: 'Έλεγχος…' } : NOW);
     if (!on) return;
     watch.timer = setInterval(look, REFRESH, watch);
     look(watch);
@@ -105,10 +112,10 @@ export function createSky({ view, ui, bar, time, weather }) {
     if (mine !== watch) return;
     if (WEATHER[kind]) {
       mine.answered = true;
-      say(status, NOW);
+      tell(NOW);
       if (kind !== now.weather) setWeather(kind);
     } else if (!mine.answered) { // the time is right all the same; after a first answer, a miss keeps that one
-      say(status, { en: 'Only the time: no weather right now', el: 'Μόνο η ώρα: δεν έχουμε καιρό τώρα' });
+      tell({ en: 'Only the time: no weather right now', el: 'Μόνο η ώρα: δεν έχουμε καιρό τώρα' });
       if (!mine.told) open(true); // a link with ?weather=live must say why the weather did not change
       mine.told = true;
     }
