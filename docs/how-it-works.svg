@@ -1,16 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" width="820" height="520" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#2b2a28">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 680" width="820" height="680" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#2b2a28">
   <title id="t">How the data reaches the page</title>
-  <desc id="d">Map data from OpenStreetMap is saved as a snapshot and turned into data/osm.json. Google Solar API tiles are downloaded and, together with the building outlines from data/osm.json, turned into private/. The place descriptions in data/pois.json are written by hand. All of this is prepared ahead of time. When the page loads, index.html and src/ read the three and draw the scene.</desc>
+  <desc id="d">Map data from OpenStreetMap is saved as a snapshot and turned into data/osm.json. Google Solar API tiles are downloaded and, together with the building outlines from data/osm.json, turned into private/. The place descriptions in data/pois.json are written by hand. All of this is prepared ahead of time. When the page loads, index.html and src/ read the three and draw the scene. Only while Live is on, the page also asks /api/weather, where worker/index.js answers from the WeatherXM Pro forecast and keeps each forecast for an hour.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0.8 L10 5 L0 9.2 Z" fill="#5b5a58"/></marker>
   </defs>
-  <rect width="820" height="520" rx="14" fill="#f4f6f4"/>
+  <rect width="820" height="680" rx="14" fill="#f4f6f4"/>
 
-  <!-- what happens ahead of time, and what happens in the browser -->
+  <!-- what happens ahead of time, at every load, and only with Live on -->
   <line x1="30" y1="386" x2="790" y2="386" stroke="#a8a195" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <line x1="30" y1="542" x2="790" y2="542" stroke="#a8a195" stroke-width="1.5" stroke-dasharray="3 5"/>
   <g font-size="14" fill="#5b5a58">
     <text x="162" y="375">prepared ahead of time</text>
     <text x="162" y="407">every time the page loads</text>
+    <text x="162" y="563">only while Live is on</text>
   </g>
 
   <g stroke="#5b5a58" stroke-width="1.75" fill="none">
@@ -23,6 +25,8 @@
     <path d="M140 342 V429" marker-end="url(#a)"/>
     <path d="M440 342 V429" marker-end="url(#a)"/>
     <path d="M700 342 V429" marker-end="url(#a)"/>
+    <path d="M140 590 V493" marker-end="url(#a)"/>
+    <path d="M366 621 H251" marker-end="url(#a)"/>
   </g>
 
   <!-- the tool that does each step -->
@@ -31,14 +35,17 @@
     <text x="152" y="250">build_osm.py</text>
     <text x="452" y="120">fetch_google.py</text>
     <text x="452" y="250">build_google.py</text>
+    <text x="152" y="526">/api/weather</text>
   </g>
   <text x="287" y="302" font-size="14" text-anchor="middle" fill="#5b5a58">outlines</text>
+  <text x="310" y="612" font-size="14" text-anchor="middle" fill="#5b5a58">forecast</text>
 
   <!-- sources -->
   <g text-anchor="middle" font-size="17" font-weight="600">
     <text x="140" y="58">OpenStreetMap</text>
     <text x="440" y="58">Google Solar API</text>
     <text x="700" y="58">Written by hand</text>
+    <text x="440" y="627">WeatherXM Pro</text>
   </g>
 
   <!-- files -->
@@ -48,6 +55,7 @@
     <rect x="30" y="280" width="220" height="62" rx="6"/>
     <rect x="330" y="280" width="220" height="62" rx="6"/>
     <rect x="610" y="280" width="180" height="62" rx="6"/>
+    <rect x="30" y="590" width="220" height="62" rx="6"/>
   </g>
   <g text-anchor="middle" font-size="16" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <text x="140" y="176">cache/osm/raw.json</text>
@@ -55,6 +63,7 @@
     <text x="140" y="307">data/osm.json</text>
     <text x="440" y="307">private/</text>
     <text x="700" y="307">data/pois.json</text>
+    <text x="140" y="617">worker/index.js</text>
   </g>
   <g text-anchor="middle" font-size="14" fill="#5b5a58">
     <text x="140" y="197">pinned snapshot</text>
@@ -62,6 +71,7 @@
     <text x="140" y="328">buildings, roads, land cover</text>
     <text x="440" y="328">terrain, heights, trees</text>
     <text x="700" y="328">place descriptions</text>
+    <text x="140" y="638">keeps it for an hour</text>
   </g>
 
   <!-- the page -->

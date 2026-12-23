@@ -1,4 +1,4 @@
-# Kalampaka & Meteora diorama
+# Meteora Diorama
 
 A 3D model of Kalampaka, Kastraki and the Meteora rocks in Thessaly, Greece. It runs in the browser:
 [meteora-diorama.stheo.dev](https://meteora-diorama.stheo.dev).
@@ -10,7 +10,8 @@ about 3,100 buildings with measured heights, and about 170,000 trees planted whe
 woods. The six monasteries are modelled by hand, and so are three churches, the town hall, the railway station and
 the museum.
 
-You can look around at dawn, day, dusk or night, in an isometric or a 3D view. Clouds, birds, cars, walkers, swaying
+You can look around at dawn, day, dusk or night, in sun, cloud, rain or snow, or with the time and weather Kalampaka has
+right now. The view is isometric or 3D. Clouds, birds, cars, walkers, swaying
 trees and a flowing river keep the scene moving. Pins in English and Greek mark 67 places, and each one opens a card
 with a short description and the place's height.
 
@@ -63,16 +64,20 @@ Add `?view=<name>` to the address to open the page at a certain spot, `?time=<ti
 
 ## How it works
 
-![Diagram: OpenStreetMap data and Google Solar API tiles are turned into data/osm.json and private/ ahead of time, data/pois.json is written by hand, and the page loads all three](docs/how-it-works.svg)
+![Diagram: OpenStreetMap data and Google Solar API tiles are turned into data/osm.json and private/ ahead of time, data/pois.json is written by hand, and the page loads all three. While Live is on, the page also gets the weather from worker/index.js, which asks WeatherXM Pro](docs/how-it-works.svg)
 
-The page is plain HTML and JavaScript modules. It loads three sets of data, all in this repository, and builds the model
-from them each time it opens:
+The page is plain HTML and JavaScript modules. It builds the model each time it opens, from three sets of data that are
+all in this repository:
 
 | Data | What it holds | Source |
 |---|---|---|
 | `data/osm.json` | Buildings, roads, names, land cover | OpenStreetMap |
 | `data/pois.json` | Descriptions of 43 places, in English and Greek | Written by hand |
 | `private/` | Terrain, building heights, trees, ground cover | Measured from Google Solar API data |
+
+The Live weather is the only data from elsewhere. While Live is on, the page asks `/api/weather` every 15 minutes. A small server
+script, `worker/index.js`, answers with this hour's weather from the [WeatherXM Pro](https://pro.weatherxm.com) forecast, so
+the API key never reaches the browser. The time of day needs no request: the page works it out from the sun.
 
 ### What is measured and what is made up
 
@@ -106,6 +111,9 @@ They look the same on every load. The rock under the six monasteries is hidden b
 - `src/night.js` handles the floodlights and lamp posts. `src/rules.js` decides where lamps stand (`lampSpots`) and which
   churches are floodlit (`churchLights`: those near a lamp). The monasteries' floodlights are set by `glow` in
   `src/landmarks/registry.js`.
+- `src/sky.js` is the sky button and its panel, with the Live switch. `src/postcard.js` draws the small pictures on them,
+  `src/daytime.js` works out the time of day in Kalampaka, and `src/weather.js` makes rain and snow fall and surfaces turn
+  wet or white. The light for each time and weather is in `src/scene.js` (`TIMES` and `WEATHERS`).
 - `src/life.js` moves the clouds, birds, walkers and cars, and turns the car lights on at night. `src/river.js` draws the
   water.
 - `src/pois.js` adds the kinds and descriptions from `data/pois.json` to places the map already names, and new pins for the
@@ -250,6 +258,7 @@ The code is under the [MIT licence](LICENSE). The data has its own terms:
 - Map data (`data/osm.json` and `cache/osm/raw.json`) is © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the Open Database License (ODbL).
 - `private/` is derived from Google Solar API data and is not covered by the MIT licence.
+- The Live weather is powered by [WeatherXM](https://weatherxm.com).
 - The place descriptions in `data/pois.json` come from the author's Tiny Meteora project.
 - `tests/fixtures/heights.*` is derived from AW3D30 © JAXA. Only the tests use it.
 
