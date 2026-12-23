@@ -108,3 +108,42 @@ export function hash01(id) {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+
+// Strip along a flat [x, y, width, …] line, cut into cells of about `step` metres. pos: x, y per vertex;
+// uv: metres along the line and metres from its middle (left positive); index: triangles, counter-clockwise from above.
+export function ribbon(line, step) {
+  const rows = [];
+  for (let i = 0, along = 0; i + 5 < line.length; i += 3) {
+    const [x, y, w, u, v, z] = line.slice(i, i + 6), len = Math.hypot(u - x, v - y), n = Math.max(1, Math.round(len / step));
+    for (let k = i ? 1 : 0; k <= n; k++) { const f = k / n; rows.push([x + (u - x) * f, y + (v - y) * f, w + (z - w) * f, along + len * f]); }
+    along += len;
+  }
+  const across = Math.max(1, Math.ceil(Math.max(0, ...rows.map((r) => r[2])) / step)), pos = [], uv = [], index = [];
+  rows.forEach(([x, y, w, s], r) => {
+    const a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let c = 0; c <= across; c++) {
+      const d = w * (0.5 - c / across), k = r * (across + 1) + c;
+      pos.push(x - (b[1] - a[1]) / l * d, y + (b[0] - a[0]) / l * d);
+      uv.push(s, d);
+      if (r && c) index.push(k - across - 2, k, k - 1, k - across - 2, k - across - 1, k);
+    }
+  });
+  return { pos, uv, index };
+}
+
+// Random numbers for the rock shader's noise on a repeating n x n grid, four bytes per cell: the cell's own value and those
+// of its neighbours at +x, +y and both, so one texture read gives the shader all it blends. Row and column i also stand
+// for i - n, so the grid is seamless around 0. Same formula as hash2() in terrain.js.
+export function noiseTable(n) {
+  const f = Math.fround, fract = (v) => f(v - Math.floor(v)), out = new Uint8Array(n * n * 4);
+  const hash = (i, j) => {
+    let x = i % n, y = j % n;
+    if (x >= n / 2) x -= n;
+    if (y >= n / 2) y -= n;
+    x = fract(f(x * f(123.34))); y = fract(f(y * f(456.21)));
+    const d = f(f(x * f(x + f(45.32))) + f(y * f(y + f(45.32))));
+    return Math.round(255 * fract(f(f(x + d) * f(y + d))));
+  };
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) out.set([hash(i, j), hash(i + 1, j), hash(i, j + 1), hash(i + 1, j + 1)], k);
+  return out;
+}

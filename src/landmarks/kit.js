@@ -2,13 +2,14 @@
 // Local frame: u east, v north, y up, all in metres. three.js axes: X = u, Y = y, Z = −v.
 // Every helper returns a Mesh or Group at the origin; place it with at(). "Front" means the −v (south) side
 // before turning; turn is radians counter-clockwise seen from above (turn = π/2 makes the front face east).
-// Materials are double-sided and flat-shaded, so triangle winding never matters.
+// Materials are double-sided and flat-shaded; faces must still wind outwards, because the shadows use their normals.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { P } from '../palette.js';
+import { floodlit } from '../night.js';
 
-const mat = (hex, extra = {}) =>
-  new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9, metalness: 0, flatShading: true, side: THREE.DoubleSide, ...extra });
+const mat = (hex, extra = {}, top) =>
+  floodlit(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9, metalness: 0, flatShading: true, side: THREE.DoubleSide, ...extra }), top);
 
 // The only materials a module may use (the placer merges meshes per material).
 export const mats = {
@@ -25,13 +26,15 @@ export const mats = {
   tileLight: mat(P.roofTile[2]),
   lead: mat(P.leadDome),
   timber: mat(P.timber),            // galleries, balconies, doors
-  concrete: mat(P.pavers),          // flat roofs, platforms, paving
+  concrete: mat(P.pavers, {}, 0.45),          // flat roofs, platforms, paving
   charcoal: mat(P.museumCharcoal),
-  glass: mat(P.haze, { roughness: 0.3, metalness: 0.2 }),
+  glass: mat(P.haze, { roughness: 0.3, metalness: 0.2, emissive: P.lamp }), // emissive: lit at night (main.js)
+  pane: mat(P.rockCave, { emissive: P.lamp }), // windows that are lit at night
   blueTrim: mat(P.townHallBlue),
   dark: mat(P.rockCave),            // window and door openings, iron crosses
   cypress: mat(P.cypress),
-  garden: mat(P.grass),
+  leaf: mat(P.forest),              // broad-leaved trees in the courts
+  garden: mat(P.grass, {}, 0.35),
   aqua: mat(P.fountain, { roughness: 0.4 }), // painted fountain basin and ledges
   foam: mat(P.foam, { roughness: 0.4 }),     // falling water
 };
@@ -75,7 +78,7 @@ const V = (u, v, y) => [u, y, -v];
 export function hipRoof(w, d, rise, m, overhang = 0.4) {
   const W = w + 2 * overhang, D = d + 2 * overhang, swap = D > W;
   const L = swap ? D : W, S = swap ? W : D, R = (L - S) / 2;
-  const p = (a, b, h) => (swap ? V(b, a, h) : V(a, b, h));
+  const p = (a, b, h) => (swap ? V(-b, a, h) : V(a, b, h)); // turned, not mirrored: the normals must point out or the roof shades itself
   const A = p(-L / 2, -S / 2, 0), B = p(L / 2, -S / 2, 0), C = p(L / 2, S / 2, 0), D4 = p(-L / 2, S / 2, 0);
   const E = p(-R, 0, rise), F = p(R, 0, rise);
   return tris([A, B, F, A, F, E, B, C, F, C, D4, E, C, E, F, D4, A, E, A, C, B, A, D4, C], m);
@@ -164,10 +167,10 @@ export function wall(path, thick, m, closed = false) {
   const quad = (a, b, c, d) => pts.push(a, b, c, a, c, d);
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const j = (i + 1) % n;
-    for (const s of [1, -1]) quad(corner(i, s, 0), corner(j, s, 0), corner(j, s, 1), corner(i, s, 1));
-    quad(corner(i, 1, 1), corner(j, 1, 1), corner(j, -1, 1), corner(i, -1, 1));
+    for (const [s, p, q] of [[1, j, i], [-1, i, j]]) quad(corner(p, s, 0), corner(q, s, 0), corner(q, s, 1), corner(p, s, 1)); // normals out, or the wall shades itself
+    quad(corner(i, -1, 1), corner(j, -1, 1), corner(j, 1, 1), corner(i, 1, 1));
   }
-  if (!closed) for (const i of [0, n - 1]) quad(corner(i, 1, 0), corner(i, -1, 0), corner(i, -1, 1), corner(i, 1, 1));
+  if (!closed) for (const [i, s] of [[0, 1], [n - 1, -1]]) quad(corner(i, s, 0), corner(i, -s, 0), corner(i, -s, 1), corner(i, s, 1));
   return tris(pts, m);
 }
 function norm2(x, y) {
@@ -221,7 +224,9 @@ export function cypress(h, m = mats.cypress) {
 export function windows(n, spacing, w, h, m = mats.dark, gap = 0.06) {
   const gs = [];
   for (let i = 0; i < n; i++) gs.push(new THREE.PlaneGeometry(w, h).translate((i - (n - 1) / 2) * spacing, h / 2, gap));
-  return mesh(mergeGeometries(gs.map(finish)), m);
+  const o = mesh(mergeGeometries(gs.map(finish)), m);
+  if (w < 1.7) o.userData.lit = 0.4; // share lit in a floodlit landmark (index.js); wider ones are the dark backs of galleries and arches
+  return o;
 }
 
 // Narrow window panes (w × h, bottoms on y = 0) on every face of a drum(r, …, sides) — each face gets one.
@@ -231,7 +236,9 @@ export function drumWindows(r, sides, w, h, m = mats.dark) {
     const t = ((k + 0.5) * 2 * Math.PI) / sides;
     gs.push(new THREE.PlaneGeometry(w, h).translate(0, h / 2, a).rotateY(t));
   }
-  return mesh(mergeGeometries(gs.map(finish)), m);
+  const o = mesh(mergeGeometries(gs.map(finish)), m);
+  o.userData.lit = 1; // a dome lit from inside shows it all round
+  return o;
 }
 
 // Lowest and highest ground (site frame) under a w × d rectangle centred on u, v, turned `turn`.
@@ -300,4 +307,71 @@ export function offsetRing(ring, d) {
     const k = Math.max(0.5, mx * d1[1] - my * d1[0]);
     return [p[0] + (out * mx * d) / k, p[1] + (out * my * d) / k];
   });
+}
+
+// Placing by the map, for modules whose roofs are read from the imagery: x, y in map metres and heights in metres
+// above the sea. Everything is added to the group g.
+export function onMap(g, site) {
+  const put = (o, x, y, h = 0, turn = 0) => { g.add(at(o, x - site.x, y - site.y, h - site.base, turn)); };
+  // Walls w × d from `foot` up to the eaves, with a hipped (or gabled) roof.
+  const mass = (x, y, w, d, foot, eaves, turn, rise, tile = mats.tileDark, wallMat = mats.stone, gable = false) =>
+    put(group(box(w, eaves - foot, d, wallMat), at(gable ? gableRoof(w, d, rise, tile, 0.6, wallMat) : hipRoof(w, d, rise, tile, 0.6), 0, 0, eaves - foot)), x, y, foot, turn);
+  // Things on one face of a mass d deep: `s` metres along the face from its middle, on the outside of the wall.
+  // side 0 is the front (−v), 1 the back.
+  const onFace = (o, x, y, d, turn, side, s, h) => {
+    const t = turn + side * Math.PI, c = Math.cos(t), n = Math.sin(t);
+    put(o, x + s * c + (d / 2) * n, y + s * n - (d / 2) * c, h, t);
+  };
+  // The same on the end wall at +w/2 (e = 1) or −w/2 (e = −1) of a mass given as [x, y, w, d, foot, eaves, turn].
+  const onEnd = (o, [x, y, w, , , , turn], e, h, s = 0) => {
+    const t = turn + (e * Math.PI) / 2, c = Math.cos(turn), n = Math.sin(turn);
+    put(o, x + (e * w * c) / 2 + s * Math.cos(t), y + (e * w * n) / 2 + s * Math.sin(t), h, t);
+  };
+  // Window rows on a face of such a mass: [count, gap, s, height, pane width, pane height].
+  const rows = ([x, y, , d, , , turn], side, list) => {
+    for (const [n, gap, s, h, w = 0.8, t = 1.3, m = mats.dark] of list) onFace(windows(n, gap, w, t, m, 0.1), x, y, d, turn, side, s, h);
+  };
+  const chimney = (x, y, foot, top) => put(group(box(0.7, top - foot, 0.7, mats.brick), at(cone(0.65, 0.4, 4, mats.tileDark), 0, 0, top - foot, Math.PI / 4)), x, y, foot);
+  // Open timber gallery: floor, rail, posts; the roof is the caller's.
+  const gallery = (length, depth, h, bays) => {
+    const o = group(balcony(length, depth, mats.timber));
+    for (let i = 0; i <= bays; i++) o.add(at(box(0.16, h, 0.16, mats.timber), -length / 2 + 0.1 + (i * (length - 0.2)) / bays, -depth + 0.1));
+    return o;
+  };
+  // Light metal footbridge along u, open railings.
+  const footbridge = (len, w) => {
+    const o = group(box(len, 0.2, w, mats.charcoal));
+    for (const v of [-w / 2, w / 2]) {
+      o.add(at(box(len, 0.07, 0.07, mats.charcoal), 0, v, 1.1));
+      for (let i = 0, n = Math.round(len / 0.5); i <= n; i++) o.add(at(box(0.05, 1.1, 0.05, mats.charcoal), -len / 2 + (i * len) / n, v, 0.1));
+    }
+    return o;
+  };
+  const G = (x, y) => site.ground(x - site.x, y - site.y) + site.base;
+  // Level ground over a ring of map points, from `foot` up to `top`.
+  const slab = (ring, foot, top, m) => put(prism(ring.map(([x, y]) => [x - site.x, y - site.y]), top - foot, m), site.x, site.y, foot);
+  const densify = (pts, step) => {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = pts[i - 1], [c, d] = pts[i], n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / step));
+      for (let k = 1; k <= n; k++) out.push([a + ((c - a) * k) / n, b + ((d - b) * k) / n]);
+    }
+    return out;
+  };
+  // Rim wall standing on the rock: its top follows the ground, or stays level at `top`.
+  const rim = (path, h, top) => g.add(wall(densify(path, 3).map(([x, y]) => {
+    const e = top ?? G(x, y) + h;
+    return [x - site.x, y - site.y, Math.min(G(x, y) - 2, e - 2.5) - site.base, e - site.base];
+  }), 0.6, mats.stone));
+  // Paved strip along u, v points (site frame), `width` wide and draped on the ground: top `lift` above the highest ground across it.
+  const strip = (pts, width, m, lift = 0.15, step = 2) => {
+    const p = densify(pts, step), gr = site.ground;
+    g.add(wall(p.map(([u, v], i) => {
+      const [a, b] = p[Math.max(i - 1, 0)], [c, d] = p[Math.min(i + 1, p.length - 1)];
+      const l = Math.hypot(c - a, d - b) || 1, nu = (-(d - b) / l) * width / 2, nv = ((c - a) / l) * width / 2;
+      const hs = [gr(u, v), gr(u + nu, v + nv), gr(u - nu, v - nv)];
+      return [u, v, Math.min(...hs) - 0.4, Math.max(...hs) + lift];
+    }), width, m));
+  };
+  return { put, mass, onFace, onEnd, rows, chimney, gallery, footbridge, G, slab, rim, strip };
 }

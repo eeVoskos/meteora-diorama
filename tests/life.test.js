@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeHeightfield } from '../src/heightfield.js';
-import { wrap, makeBirds, birdAt, clearance, makeClouds, cloudAt, SMALL_MARGIN } from '../src/lifeplan.js';
+import { wrap, makeBirds, birdAt, clearance, makeClouds, cloudAt, CLEAR, SMALL_MARGIN } from '../src/lifeplan.js';
 
 const header = JSON.parse(readFileSync(new URL('./fixtures/heights.json', import.meta.url)));
 const buf = readFileSync(new URL('./fixtures/heights.bin', import.meta.url));
@@ -48,5 +48,18 @@ test('clouds: 8, sized and placed as specified, wrapping inside the block with e
       const p = cloudAt(c, t, hf);
       assert.ok(p.x >= hf.x0 && p.x < x1 && p.y >= hf.y0 && p.y < y1 && p.fade >= 0 && p.fade <= 1);
     }
+  }
+});
+
+test('no cloud shows over the town, but some always show elsewhere', () => {
+  const clouds = makeClouds(hf);
+  for (let t = 0; t < 6000; t += 20) {
+    let shown = 0;
+    for (const c of clouds) {
+      const p = cloudAt(c, t, hf), r = c.size / 2;
+      if (p.fade > 0) shown++;
+      if (p.x > CLEAR.x0 - r && p.x < CLEAR.x1 + r && p.y > CLEAR.y0 && p.y < CLEAR.y1) assert.equal(p.fade, 0, `cloud over the town at t=${t}`);
+    }
+    assert.ok(shown > 0, `no clouds at t=${t}`);
   }
 });

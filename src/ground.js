@@ -180,7 +180,7 @@ function paintClasses(g, { w, h, cls }) {
   g.drawImage(c, X0, Y0, W, H); // row 0 is the south edge, and the sheet's y axis already points north
 }
 
-export function paintGround(osm, maxSize, classes) {
+export function paintGround(osm, maxSize, classes, lamps) {
   const scale = Math.min(1, maxSize / Math.max(W, H)); // 1 px per metre where the GPU allows
   const [ground, g] = sheet(scale);
   g.lineJoin = g.lineCap = 'round';
@@ -268,15 +268,16 @@ export function paintGround(osm, maxSize, classes) {
   g.strokeStyle = P.rockStreak; g.lineWidth = 1.5;
   for (const rl of osm.rail) line(g, rl.p);
 
-  return { ground, rockMask: rockMask(osm.rocks) };
+  return { ground, masks: masks(osm.rocks, lamps) };
 }
 
-// 2 m per pixel, white inside rock outlines, box-blurred 5 × 5 px by shifted additive copies
+// 2 m per pixel. Red: 1 inside rock outlines, box-blurred 5 × 5 px by shifted additive copies
 // (portable: canvas `filter` is missing in some Safari versions).
-function rockMask(rocks) {
+// Green: the light of the street lamps, and of the floodlit churches, on the ground.
+function masks(rocks, lamps) {
   const [hard, g] = sheet(0.5);
   g.fillStyle = '#000'; g.fillRect(X0, Y0, W, H);
-  g.fillStyle = '#fff';
+  g.fillStyle = '#f00';
   // One path per outline: overlapping rings of opposite winding would cancel under one nonzero fill.
   for (const rk of rocks) { g.beginPath(); ring(g, rk.p); g.fill(); }
   const out = document.createElement('canvas');
@@ -286,5 +287,13 @@ function rockMask(rocks) {
   o.globalCompositeOperation = 'lighter';
   o.globalAlpha = 1 / 25;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) o.drawImage(hard, dx, dy);
+  o.globalAlpha = 1;
+  o.setTransform(g.getTransform());
+  const R = 17, pool = document.createElement('canvas'), q = pool.getContext('2d'); // R: m a lamp reaches
+  pool.width = pool.height = 32;
+  const fade = q.createRadialGradient(16, 16, 0, 16, 16, 16);
+  for (const [at, v] of [[0, 0.8], [0.2, 0.55], [0.5, 0.2], [1, 0]]) fade.addColorStop(at, `rgba(0, 255, 0, ${v})`);
+  q.fillStyle = fade; q.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < lamps.length; i += 2) o.drawImage(pool, lamps[i] - R, lamps[i + 1] - R, 2 * R, 2 * R);
   return out;
 }

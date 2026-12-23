@@ -82,6 +82,12 @@ function cypressGeometry() {
   return mergeGeometries([painted(trunk, P.timber), painted(body, P.cypress, [0.7, CYPRESS_H])]);
 }
 
+// Middle shape, 26 triangles: from MID on the clumps of a crown are a pixel or two.
+function midBroadleafGeometry() {
+  const trunk = new THREE.CylinderGeometry(0.3, 0.5, 3.2, 3, 1, true).translate(0, 1.6, 0);
+  return mergeGeometries([painted(trunk, P.timber), painted(blob(3.9, 0, 0, 4.1, 0, 0.62, 0.3), P.forest, [2.2, BROADLEAF_H])]);
+}
+
 // Far shapes, 14 and 4 triangles: beyond FAR a crown is only a few pixels wide and nobody can tell.
 function farBroadleafGeometry() {
   const trunk = new THREE.CylinderGeometry(0.25, 0.4, 2, 3, 1, true).translate(0, 1, 0);
@@ -93,15 +99,19 @@ function farCypressGeometry() {
   return painted(new THREE.ConeGeometry(1.4, CYPRESS_H, 4, 1, true).translate(0, CYPRESS_H / 2, 0), P.cypress);
 }
 
-const FAR = 1.2; // metres of ground per screen pixel
-const lods = []; // [mesh, near geometry, far geometry]
+const MID = 0.4, FAR = 1.2; // metres of ground per screen pixel
+const lods = []; // [mesh, near geometry, middle geometry, far geometry]
 
-// Called before each frame: a wide view shows all ~15,000 trees at a few pixels each, so it gets the cheap shapes.
-export function treeDetail(metresPerPixel) {
-  for (const [mesh, near, far] of lods) mesh.geometry = metresPerPixel > FAR ? far : near;
+// Called before each frame with the ground size of a pixel at a given point: most of the trees are a few pixels each,
+// so every tile gets the cheapest shape that still looks right at its distance.
+export function treeDetail(_, metresPerPixelAt) {
+  for (const [mesh, near, mid, far] of lods) {
+    const mpp = metresPerPixelAt(mesh.boundingSphere.center);
+    mesh.geometry = mpp > FAR ? far : mpp > MID ? mid : near;
+  }
 }
 
-const TILE = 800; // m: trees are grouped into square tiles, so a close view draws only the tiles it can see
+const TILE = 300; // m: trees are grouped into square tiles, so a close view draws only the tiles it can see
 
 // points: Float32Array of [x, y, scale, kind]; returns a Group of instanced meshes, one per kind and tile.
 export function buildTrees(points, hf) {
@@ -115,8 +125,9 @@ export function buildTrees(points, hf) {
 
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const tint = new THREE.Color();
-  [[broadleafGeometry(), farBroadleafGeometry()], [cypressGeometry(), farCypressGeometry()]].forEach(([geo, far], k) => {
+  const tint = new THREE.Color(), shade = new THREE.Color();
+  const spindle = cypressGeometry();
+  [[broadleafGeometry(), midBroadleafGeometry(), farBroadleafGeometry()], [spindle, spindle, farCypressGeometry()]].forEach(([geo, mid, far], k) => {
     const mat = swaying(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
     for (const ids of kinds[k].values()) {
       const mesh = new THREE.InstancedMesh(geo, mat, ids.length);
@@ -126,12 +137,13 @@ export function buildTrees(points, hf) {
         q.setFromAxisAngle(up, rng() * Math.PI * 2);
         sc.set(s * (0.9 + 0.2 * rng()), s, s * (0.9 + 0.2 * rng()));
         mesh.setMatrixAt(j, m.compose(pos, q, sc));
-        mesh.setColorAt(j, tint.setScalar(0.8 + 0.4 * rng()).multiply(new THREE.Color(1, 0.97 + 0.06 * rng(), 1)));
+        mesh.setColorAt(j, tint.setScalar(0.8 + 0.4 * rng()).multiply(shade.setRGB(0.9 + (k ? 0.2 : 1.1) * rng() ** 2, 1, 0.9))); // broadleaf from deep green to olive
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.castShadow = true;
       mesh.receiveShadow = false;
-      lods.push([mesh, geo, far]);
+      mesh.computeBoundingSphere();
+      lods.push([mesh, geo, mid, far]);
       group.add(mesh);
     }
   });

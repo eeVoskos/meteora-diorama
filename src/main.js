@@ -1,10 +1,13 @@
 import { loadData, LoadError } from './data.js';
 import { createScene, registerView, hasView } from './scene.js';
-import { buildTerrain, setGround } from './terrain.js';
+import { buildTerrain, setGlow, setGround, setOpenness } from './terrain.js';
+import { bakeOpenness } from './openness.js';
 import { paintGround } from './ground.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees, treeDetail } from './trees.js';
-import { churchPlan, MAX_SLOPE } from './rules.js';
+import { churchLights, churchPlan, lampSpots, MAX_SLOPE } from './rules.js';
+import { buildLamps, night } from './night.js';
+import { mats } from './landmarks/kit.js';
 import * as THREE from 'three';
 import { buildLandmarks, landmarkSkipIds, LANDMARKS } from './landmarks/index.js';
 import { createLabels } from './labels.js';
@@ -14,6 +17,7 @@ import { churchIds, buildChurches } from './churches.js';
 import { buildYardWalls } from './yards.js';
 import { buildFountain } from './fountain.js';
 import { createLife } from './life.js';
+import { buildRiver } from './river.js';
 import { segmented } from './controls.js';
 
 // Measured trees on rock walls come from height errors at cliff edges.
@@ -26,6 +30,27 @@ function offCliffs(points, hf) {
   return Float32Array.from(keep);
 }
 
+// Frames drawn in the last second. The scene draws on demand, so with Nature off a still view draws none.
+function showFps(view) {
+  const el = document.createElement('div');
+  el.id = 'fps';
+  el.setAttribute('aria-hidden', 'true');
+  document.body.append(el);
+  let frames, since, timer;
+  const reset = () => { frames = 0; since = performance.now(); };
+  const start = () => {
+    clearInterval(timer);
+    reset();
+    timer = setInterval(() => {
+      el.textContent = frames ? `${Math.round(frames * 1000 / (performance.now() - since))} FPS` : 'idle';
+      reset();
+    }, 1000);
+  };
+  view.onRender(() => { frames++; });
+  document.addEventListener('visibilitychange', start); // or the time away, when nothing is drawn, would count as slow
+  start();
+}
+
 registerView('kastraki', { x: -330, y: 370, zoom: 700, azimuth: 230, elevation: 30 }); // village under Holy Spirit rock
 registerView('town', { x: -277, y: -817, zoom: 500, azimuth: 200, elevation: 30 }); // town hall, Kalampaka centre
 registerView('rocks', { x: 80, y: 1290, zoom: 650, azimuth: 165, elevation: 30 }); // Great Meteoron and Varlaam
@@ -35,17 +60,35 @@ try {
   if (!document.createElement('canvas').getContext('webgl2')) {
     throw new LoadError('This browser cannot draw 3D graphics (WebGL is unavailable).');
   }
-  const { hf, osm, pois, needles, trees, ground } = await loadData();
+  // Let the loading animation start: once it runs it survives the blocking work below, but it cannot start during it.
+  await new Promise((go) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(go)));
+    setTimeout(go, 250); // a background tab gets no animation frames
+  });
+  const { hf, osm, pois, needles, trees, river, ground } = await loadData();
   const view = createScene(document.getElementById('view'), hf);
   view.scene.add(buildTerrain(hf, needles));
   const { renderer } = view;
-  setGround(paintGround(osm, renderer.capabilities.maxTextureSize, ground), hf, renderer.capabilities.getMaxAnisotropy());
-
   const skip = landmarkSkipIds(osm);
   const churches = churchIds(osm, skip);
-  view.scene.add(buildBuildings(osm.buildings, osm.places, hf, new Set([...skip, ...churches])));
+  const spots = lampSpots(osm), lamps = buildLamps(spots, hf);
+  view.scene.add(lamps);
+  view.onBeforeRender(() => {
+    lamps.visible = night.value > 0;
+    mats.glass.emissiveIntensity = 0.6 * night.value;
+    mats.pane.emissiveIntensity = night.value;
+  });
+  const { lit, pools } = churchLights(osm, new Set([...churches, ...LANDMARKS.filter((l) => l.church).map((l) => l.id)]), spots);
+  setGround(paintGround(osm, renderer.capabilities.maxTextureSize, ground, [...spots, ...pools]), hf, renderer.capabilities.getMaxAnisotropy());
+  setGlow(LANDMARKS.filter((l) => l.glow).map((l) => l.glow), hf);
+  setOpenness(bakeOpenness(renderer, hf));
+  renderer.domElement.addEventListener('webglcontextrestored', () => { setOpenness(bakeOpenness(renderer, hf)); view.render(); }); // it lives on the GPU only
+
+  view.scene.add(buildRiver(river, hf));
+
+  view.scene.add(buildBuildings(osm.buildings, osm.places, osm.roads, hf, new Set([...skip, ...churches])));
   view.scene.add(buildLandmarks(osm, hf));
-  view.scene.add(buildChurches(osm, hf, churches));
+  view.scene.add(buildChurches(osm, hf, churches, lit));
   view.scene.add(buildYardWalls(osm, hf));
   const fountain = buildFountain(osm, hf);
   if (fountain) view.scene.add(fountain);
@@ -85,12 +128,16 @@ try {
   ], 'day', (v) => view.setTime(v));
   time.el.id = 'time-switch';
   ui.append(time.el);
-  labels.setVisible(true); // pins are the way into the place cards, so they start on
 
   view.setView(params.get('view') ?? 'home');
   time.set(view.setTime(params.get('time'))); // draws the shadow map, now that everything is in the scene
   window.__diorama = { ...view, hf, osm, treePoints, labels };
-  requestAnimationFrame(() => { document.getElementById('msg').style.display = 'none'; });
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) showFps(view); // for development, never on the live site
+  requestAnimationFrame(() => {
+    const msg = document.getElementById('msg');
+    msg.classList.add('done'); // fades out
+    setTimeout(() => { msg.style.display = 'none'; }, 600); // and stops the loading animation
+  });
 } catch (e) {
   console.error(e);
   showLoadError(e instanceof LoadError ? e.message : 'Something went wrong while building the model. Reload to try again.');

@@ -28,6 +28,8 @@ test('mapped places keep their position and gain the text; the rest become new p
   assert.deepEqual([gm.x, gm.y, gm.k], [raw.x, raw.y, 'monastery']);
   assert.equal(gm.key, 'great-meteoron');
   assert.match(gm.text.en, /Athanasios/);
+  const r = places.find((p) => p.key === 'roussanou');
+  assert.deepEqual([r.x, r.y], [455, 788.6]); // unless `pin` says otherwise
   const added = pois.filter((p) => !p.osm);
   assert.equal(places.length, osm.places.length + added.length);
   for (const p of places) assert.ok(inBlock(p.x, p.y), String(p.id));

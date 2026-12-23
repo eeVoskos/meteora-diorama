@@ -1,98 +1,68 @@
 // St Nicholas Anapafsas — reference sheet section 1.
-// A narrow building stacked on a small rock, no courtyard. Plan from the one OSM building in the precinct, which
-// wraps round the east and south of the rock knob: its long axis runs north-north-east and the ground falls about
-// 25 m from the knob to its north-east end. One tall stack that continues the rock face: a stone base on the true
-// footprint, from the entrance level at the foot of the east face (chapel of St Anthony, crypt) up to a paved roof
-// terrace with a parapet; the katholikon on it with its low windowless dome; the plastered top storey (old
-// refectory, ossuary, chapel of St John) with dark timber balconies. A tiny belfry kiosk stands on the rock knob.
+// One long stone block with a low tiled roof, no courtyard: its west side leans on the top of the rock, its east side
+// hangs down the cliff, ever deeper toward the north, where the path arrives at its foot. Timber: a loggia at the west
+// end of the south front, a small porch low on the east front, stacked galleries at the north-east corner.
+// The church's dome does not show above the roof. West of the block lies a walled terrace with two flags; north-west
+// of it a knob of rock stands higher than the roof and carries the belfry, an arched stone kiosk.
+// Places and roof heights are read from the imagery, as map metres and metres above the sea; the rock under the
+// roofs is set in tools/build_google.py (HIDDEN).
 // Access follows the mapped route: from the Kastraki road by the parking, the path and flights of steps climb
-// north round the rock, then west, and the last paved flight rises to the door at the foot of the east face.
-// Every height comes from site.ground.
-
-const AX = 1.1537; // long axis of the OSM footprint, radians from east
-const C = Math.cos(AX), S = Math.sin(AX);
-const ab = (a, b) => [a * C - b * S, a * S + b * C]; // a along the axis (+ = north-north-east), b across (+ = west-north-west)
-
-// OSM building footprint (u, v), two sub-metre notches dropped.
-const FOOT = [[-8, -9], [9, -17], [16, -1], [14, 4], [14, 8], [10, 10], [7, 4], [5, 5], [1, -5], [-5, -3]];
+// north round the rock, then west, and the last paved flight rises to the door at the foot of the east front.
 
 export function build(kit, site) {
   const { mats, at, group, box } = kit;
   const g = group();
   const add = (...o) => { for (const x of o) g.add(x); };
-  const G = site.ground;
-  const range = (a, b, w, d) => kit.groundRange(site, ...ab(a, b), w, d, AX);
-  // Box w (along the axis) × d placed at rock coords a, b from y0 to y1.
-  const slab = (a, b, w, d, y0, y1, m) => at(box(w, y1 - y0, d, m), ...ab(a, b), y0, AX);
-  const frame = (a, b, ...kids) => at(group(...kids), ...ab(a, b), 0, AX);
-  const prism = (ring, y0, y1, m) => at(kit.prism(ring, y1 - y0, m), 0, 0, y0);
+  const { put, mass, onFace, onEnd, rows, chimney, gallery } = kit.onMap(g, site);
+  const G = site.ground, H = (x, y) => G(x - site.x, y - site.y) + site.base;
 
-  // ── Entrance: a landing at the foot of the east face where the mapped steps arrive; E = entrance floor.
-  const land = range(4, -16.8, 3.4, 3.4), E = land.hi + 0.3;
-  let lo = Infinity, hi = -Infinity;
-  for (const [u, v] of FOOT) { lo = Math.min(lo, G(u, v)); hi = Math.max(hi, G(u, v)); }
-  hi = Math.max(hi, range(0, -6, 24, 18).hi);
-  const L1 = hi + 4.5; // roof terrace, above the rock top
+  // ── The block: main part, west arm with the loggia, lower north end.
+  const T = -0.3, C = Math.cos(T), S = Math.sin(T);
+  const main = [-154.7, 1036.5, 13, 17, 386, 415.1, T], arm = [-164.6, 1034.2, 7.4, 6.6, 402, 415.1, T], north = [-149, 1047, 6.6, 7, 384, 412.6, T];
+  mass(...main, 2.1, mats.tile);
+  mass(...arm, 1.2, mats.tile);
+  mass(...north, 1.3, mats.tile);
+  chimney(-159.4, 1033.4, 414.5, 418);
 
-  // ── Stone base on the true footprint: entrance storey, then a slight setback up to the terrace.
-  const T0 = E + 6.5, inner = kit.offsetRing(FOOT, -0.6);
-  add(prism(FOOT, lo - 2, T0, mats.stone), prism(inner, T0 - 0.5, L1, mats.stone));
-  add(prism(kit.offsetRing(FOOT, 0.15), T0 - 0.35, T0, mats.plaster)); // plastered drip course at the setback
-  add(prism(inner, L1, L1 + 0.12, mats.concrete));                      // terrace paving
-  add(kit.wall(kit.offsetRing(FOOT, -0.8).map(([u, v]) => [u, v, L1 - 0.3, L1 + 1.1]), 0.4, mats.stone, true)); // parapet
-  // Windows: the base is mostly blind; a few small openings per storey on the upper tier, staggered.
-  const rows = [];
-  for (let y = T0 + 1.5; y < L1 - 2; y += 4) rows.push(y);
-  add(frame(-3, -14.5, ...rows.map((y, i) => at(kit.windows(3 - (i % 2), 4.6, 0.5, 1), (i % 2) * 2 - 1, 0, y))));
-  add(frame(13, -10, ...rows.map((y) => at(kit.windows(2, 3.5, 0.5, 1), -0.6, 0, y, Math.PI / 2))));
-  add(frame(13, -10, at(kit.windows(1, 1, 0.4, 0.8), 0, 0, T0 - 3, Math.PI / 2)));
-  add(frame(-8, 3.4, at(kit.windows(2, 3, 0.6, 1.1), 0, 0.6, L1 - 2.6, Math.PI))); // west face, over the knob
+  // South front: few, scattered windows; the loggia over the terrace end.
+  rows(main, 0, [[2, 1.7, -2.6, 413, 0.5, 0.8], [2, 3, 2.6, 412.9, 0.5, 0.8], [1, 1, -2.4, 410.4, 0.8, 1.3], [1, 1, 1.4, 409, 0.5, 0.8], [1, 1, -3.8, 407.6, 0.7, 1.2], [1, 1, 3.6, 406.2, 0.5, 0.8]]);
+  onFace(group(kit.windows(1, 1, 6.2, 2.6, mats.dark), at(gallery(6.6, 1.1, 2.9, 3), 0, -0.05)), arm[0], arm[1], arm[3], T, 0, -0.2, 411.9);
+  rows(arm, 0, [[3, 1.7, 0, 409.8, 0.5, 0.8]]);
 
-  // ── Entrance door and porch on the east face, landing in front.
-  add(slab(4, -16.8, 3.4, 3.4, land.lo - 1, E, mats.stone));
-  add(frame(4, -15.1,
-    at(kit.windows(1, 1, 1.4, 2.5, mats.timber), 0, 0, E),
-    at(kit.windows(1, 1, 1.8, 2.9), 0, 0.02, E),
-    at(kit.hipRoof(3, 1.6, 0.6, mats.tile, 0.2), 0, -0.8, E + 3.1),
-    at(kit.windows(2, 5, 0.35, 0.8), 0, 0, E + 4.2),                     // crypt slits
-  ));
+  // East front: s runs from south (−) to north (+).
+  const east = (n, gap, s, h, w = 0.6, t = 1) => onEnd(kit.windows(n, gap, w, t, mats.dark, 0.1), main, 1, h, s);
+  east(3, 2.4, -5, 412.7); east(3, 2.6, -3.6, 409.4); east(2, 4, 3.4, 408.6); east(2, 5, 1.6, 404.6, 0.5, 0.8);
+  const roofed = (len, depth, bays) => group(kit.windows(3, len / 3, 1.1, 1.8), gallery(len, depth, 2.5, bays), at(kit.hipRoof(len, depth, 0.5, mats.tile, 0.35), 0, -depth / 2, 2.5));
+  onEnd(roofed(7.4, 1.5, 4), main, 1, 412, 4.4);
+  onEnd(roofed(6.8, 1.6, 4), north, 1, 409.4, 0);
+  onEnd(roofed(4.4, 1.3, 2), north, 1, 405.8, 0.8);
+  onFace(roofed(5.6, 1.4, 3), north[0], north[1], north[3], T, 1, 0, 409.4);
+  onEnd(group( // porch on a stone base
+    at(box(3.6, 15, 2.8, mats.stone), 0, -1.4, -15), at(gallery(3.6, 2.8, 2.5, 2), 0, 0), at(kit.windows(1, 1, 1.1, 2, mats.dark), 0, 0),
+    at(kit.hipRoof(3.6, 2.8, 0.9, mats.tileDark, 0.5), 0, -1.4, 2.5),
+  ), main, 1, 402.4, -5.6);
 
-  // ── Katholikon on the terrace: stone, a low tile dome straight on the roof (no drum windows).
-  const L2 = L1 + 5.5;
-  add(slab(0, -8.5, 13, 10, L1, L2, mats.stone));
-  add(frame(0, -8.5,
-    at(kit.windows(3, 3.5, 0.5, 1), -1.5, -5.06, L1 + 2.4),
-    at(kit.windows(3, 3.5, 0.5, 1), -1.5, 5.06, L1 + 2.4, Math.PI),
-    at(kit.hipRoof(13, 10, 2.2, mats.tile, 0.5), 0, 0, L2),
-  ));
-  add(at(group(
-    at(kit.drum(2.3, 1.4, 8, mats.stone), 0, 0, L2 + 0.8),
-    at(kit.dome(2.3, mats.tile, 8, 3), 0, 0, L2 + 2.2),
-    at(kit.cross(1.2), 0, 0, L2 + 4.5),
-  ), ...ab(-2.5, -8.5)));
+  // ── Door at the foot of the east front.
+  const s = 5.4, door = [main[0] + 8.4 * C - s * S, main[1] + 8.4 * S + s * C], E = H(...door) + 0.5;
+  put(box(3.4, 6, 3.4, mats.stone), ...door, E - 6, T);
+  onEnd(group(kit.windows(1, 1, 1.4, 2.4, mats.timber, 0.12), kit.windows(1, 1, 1.9, 2.8), at(kit.hipRoof(3, 1.5, 0.6, mats.tile, 0.2), 0, -0.75, 3.1)), main, 1, E, s);
 
-  // ── Top storey: plaster, over the north end and the drop, timber balconies on three sides.
-  const L3 = L2 + 4.5;
-  add(slab(6, -9.5, 10, 8, L1, L3, mats.plaster));
-  add(frame(6, -9.5,
-    at(kit.windows(3, 2.8, 0.7, 1.1), 0, -4, L3 - 2.2),
-    at(kit.windows(3, 2.8, 0.7, 1.1), 0, 4, L3 - 2.2, Math.PI),
-    at(kit.windows(2, 3, 0.7, 1.1), 5, 0, L3 - 2.2, Math.PI / 2),
-    at(kit.balcony(7, 1.5, mats.timber), 0, -4, L3 - 3.4),
-    at(kit.balcony(7, 1.4, mats.timber), 5, 0, L3 - 3.4, Math.PI / 2),
-    at(kit.balcony(5, 1.2, mats.timber), 1, 4, L3 - 3.4, Math.PI),
-    at(kit.hipRoof(10, 8, 2.2, mats.tile, 0.6), 0, 0, L3),
-    at(box(0.8, 2.6, 0.8, mats.stone), 3, 2, L3),                       // chimney
-  ));
+  // ── Terrace on the west summit: a rough parapet along the rim, two flags.
+  const rim = [[-168.8, 1036.6], [-173, 1036.2], [-177, 1036.8], [-181, 1038.6], [-183, 1041], [-183.6, 1044], [-183.4, 1046.4], [-181.5, 1048.6], [-177.5, 1050]];
+  add(kit.wall(rim.map(([x, y]) => [x - site.x, y - site.y, H(x, y) - 4 - site.base, 419.3 - site.base]), 0.7, mats.stone));
+  for (const [x, y, m] of [[-181.8, 1044, mats.blueTrim], [-180.8, 1041.6, mats.ochre]])
+    put(group(kit.drum(0.07, 6, 5, mats.white), at(box(1.6, 1, 0.05, m), 0.85, 0, 4.9)), x, y, H(x, y));
 
-  // ── Belfry kiosk on the rock knob just west of the building: four posts and a pyramid tile roof.
+  // ── Belfry on the knob: an arch on each side under a low pyramid roof.
   {
-    const u = -1, v = 0.5, r = kit.groundRange(site, u, v, 3, 3);
-    const k = group(at(box(3, r.hi - r.lo + 1.4, 3, mats.stone), 0, 0, r.lo - 1));
-    for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]]) k.add(at(box(0.3, 2.2, 0.3, mats.stone), x, z, r.hi + 0.4));
-    k.add(at(kit.hipRoof(3, 3, 1.4, mats.tile, 0.3), 0, 0, r.hi + 2.6), at(box(0.8, 0.8, 0.8, mats.dark), 0, 0, r.hi + 1.6));
-    add(at(k, u, v, 0, AX));
+    const o = group(at(box(3.4, 3, 3.4, mats.stone), 0, 0, -2.6), at(kit.hipRoof(3, 3, 1.1, mats.tile, 0.35), 0, 0, 3.8), at(kit.cross(0.8), 0, 0, 4.8), at(kit.cone(0.45, 0.8, 8, mats.dark), 0, 0, 2.3));
+    for (let i = 0; i < 4; i++) { const t = (i * Math.PI) / 2; o.add(at(kit.arcade(3, 3.4, 1, mats.stone, 0.5), 1.25 * Math.sin(t), -1.25 * Math.cos(t), 0.4, t)); }
+    put(o, -161.2, 1052, H(-161.2, 1052), 0.2);
   }
+
+  // Shrubs and small trees between the block, the terrace and the knob.
+  for (const [x, y, r] of [[-166.2, 1040.4, 2], [-163.8, 1042, 1.5], [-170.4, 1041, 1.2], [-180, 1046.6, 1.1]]) put(kit.dome(r, mats.cypress, 7, 3), x, y, H(x, y) - 0.2);
+  for (const [x, y, h] of [[-176, 1040, 4], [-165, 1045.4, 5]]) put(kit.cypress(h), x, y, H(x, y) - 0.3);
 
   // ── Access route (OSM): paved strips where the path is gentle, solid stair flights where it is mapped as steps.
   const densify = (pts, step) => {
@@ -129,9 +99,7 @@ export function build(kit, site) {
   strip([[18, -56], [23, -55], [31, -52], [39, -50], [44, -47], [50, -41], [54, -33], [56, -24], [57, -14]]);
   flights([[57, -14], [54, 3], [40, 18]]);
   strip([[40, 18], [36, 19], [33, 18], [30, 15], [25, 12], [16.5, 7]]);
-  const top = ab(4, -18.4); // outer edge of the landing
-  flight([16.5, 7], top, E);
+  flight([16.5, 7], [door[0] - site.x, door[1] - site.y], E - site.base);
 
-  for (const [u, v, h] of [[-8, 4, 7], [-11, 1, 6], [21, 11, 8]]) add(at(kit.cypress(h), u, v, G(u, v) - 0.5));
   return g;
 }

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { zoneOf, buildingLevels, roofKind, seatHeights, STOREY } from '../src/rules.js';
-import { centroid, ringArea } from '../src/geom.js';
+import { zoneOf, buildingLevels, roofKind, seatHeights, lampSpots, openWalls, STOREY } from '../src/rules.js';
+import { centroid, ringArea, pointInRing } from '../src/geom.js';
 
 const sq = (s) => [0, 0, s, 0, s, s, 0, s];
 const b = { id: 123456789, p: sq(12) };
@@ -75,4 +75,36 @@ test('seatHeights: wall height is bounded', () => {
       assert.ok(top - base <= max + 1e-9, `${lo},${hi},${c},${lv}: ${top - base} > ${max}`);
     }
   }
+});
+
+test('street lamps: beside a town street on alternate sides, none out of town, in a building or on a track', () => {
+  const town = { k: 'residential', p: [0, -50, 200, -50, 200, 50, 0, 50] };
+  const street = { c: 'street', p: [0, 0, 400, 0] };
+  const spots = lampSpots({ roads: [street, { c: 'track', p: [0, 30, 200, 30] }], cover: [town], buildings: [{ p: [35, -10, 50, -10, 50, -2, 35, -2] }] });
+  const ys = spots.filter((_, i) => i % 2), xs = spots.filter((_, i) => !(i % 2));
+  assert.deepEqual(xs, [14, 70, 98, 126, 154, 182]); // the one at 42 would stand in the building
+  assert.ok(ys.every((y) => Math.abs(Math.abs(y) - 3.55) < 1e-9));
+  assert.equal(ys[0], -ys[2]); // 98 is three lamps on from 14
+  assert.deepEqual(lampSpots({ roads: [street, { c: 'primary', p: [70, -50, 70, 50] }], cover: [town], buildings: [] }).filter((v, i) => !(i % 2) && Math.abs(v - 70) < 4.5), []); // none on the crossing road
+});
+
+test('street lamps on the real map: a plausible number, well apart and clear of buildings', () => {
+  const s = lampSpots(osm);
+  assert.ok(s.length / 2 > 600 && s.length / 2 < 3000, `${s.length / 2} lamps`);
+  for (let i = 0; i < s.length; i += 2) {
+    assert.ok(!osm.buildings.some((b) => pointInRing(s[i], s[i + 1], b.p)));
+    for (let j = 0; j < i; j += 2) assert.ok(Math.hypot(s[i] - s[j], s[i + 1] - s[j + 1]) >= 16);
+  }
+});
+
+test('open walls: party walls are left out, the street front comes first', () => {
+  const a = { p: [0, 5, 10, 5, 10, 25, 0, 25] }, c = { p: [10, 5, 20, 5, 20, 25, 10, 25] }; // two terraced houses above a street
+  const walls = openWalls([a, c], [{ c: 'street', p: [-50, 0, 50, 0] }, { c: 'track', p: [-3, -50, -3, 50] }]);
+  assert.deepEqual(walls.get(a).map((w) => [w.x, w.y, Math.round(w.nx) + 0, Math.round(w.ny) + 0, w.clear, w.street]), [
+    [5, 5, 0, -1, true, true], [0, 15, -1, 0, true, false], [5, 25, 0, 1, true, false]]);
+  const reversed = { p: [0, 25, 10, 25, 10, 5, 0, 5] }; // drawn the other way round: the normals still point out
+  assert.equal(Math.round(openWalls([reversed], []).get(reversed).find((w) => w.y === 5).ny), -1);
+  const shed = { p: [1, 0.5, 4, 0.5, 4, 4, 1, 4] }; // stands in front of part of the wall
+  const front = openWalls([a, shed], []).get(a).find((w) => w.y === 5);
+  assert.ok(front && !front.clear);
 });

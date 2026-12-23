@@ -1,17 +1,14 @@
 // Holy Trinity (Agia Triada) on its isolated pillar above Kalampaka — reference sheet section 1.
-// The buildings follow the one big mapped footprint (OSM 1064663873), a chevron on the east of the summit: a
-// two-storey cell and guest range along its south arm (arcaded loggia and timber balcony facing the town), the
-// small domed katholikon against its court side, the refectory range up the east arm, a gatehouse on the east
-// face with the round chapel of St John the Baptist just inside, and a parapet along the north-west cliff edge
-// closing the paved court. A west wall with a gate leads out to the garden terrace that covers the rest of the
-// summit wherever the measured ground is gentle, walled along its rim, with a big cross on the south-west tip
-// facing Kalampaka. Access (OSM): paved path from the road on the east down into the ravine, then about 140 steps
-// in five flights up the east cliff to the shelf, and a paved walk to the gate. Goods cable car to the road side.
-// The small mapped buildings north of the chevron and the toilets on the west stand where the measured ground is
-// cliff, so they are left out. Every height comes from site.ground.
+// The buildings stand on the north-east of the summit: a long low range with the small old church (one low drum) at its
+// west end, an arcaded range on the terrace where the stair arrives, a timber loggia on the south-east edge, and south
+// of them the large church with its tall eight-sided drum, an annexe and a belfry. North of the range lies a walled
+// lawn with a small chapel. The rest is bare rock with paths, up to the white viewing terrace and the cross that faces
+// the town. Access (OSM): paved path from the road down into the ravine, then about 140 steps in five flights up the
+// east cliff. Goods cable car to the road side.
+// Places and roof heights are read from the imagery, as map metres and metres above the sea (the map's own outline lies
+// some 10 m too far north-west); the large church's drum is newer than the imagery and comes from photos. The ground
+// under the roofs is set in tools/build_google.py (HIDDEN).
 import * as THREE from 'three';
-
-const deg = (d) => (d * Math.PI) / 180;
 
 export function build(kit, site) {
   const { mats, at, group, box } = kit;
@@ -19,169 +16,105 @@ export function build(kit, site) {
   const add = (...o) => { for (const x of o) g.add(x); };
   const gr = site.ground;
 
-  const inRing = (u, v, ring) => {
-    let c = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [a, b] = ring[i], [p, q] = ring[j];
-      if ((b > v) !== (q > v) && u < ((p - a) * (v - b)) / (q - b) + a) c = !c;
-    }
-    return c;
-  };
-  // Ground cover: square cells whose centre is inside `ring` and whose ground passes `ok(lo, hi)`.
-  const cover = (ring, m, cell, lift, ok = () => true) => {
-    const us = ring.map((p) => p[0]), vs = ring.map((p) => p[1]), cells = [];
-    for (let u = Math.min(...us) + cell / 2; u < Math.max(...us); u += cell)
-      for (let v = Math.min(...vs) + cell / 2; v < Math.max(...vs); v += cell) {
-        if (!inRing(u, v, ring)) continue;
-        const { lo, hi } = kit.groundRange(site, u, v, cell, cell);
-        if (!ok(lo, hi)) continue;
-        add(at(box(cell, hi - lo + 0.5 + lift, cell, m), u, v, lo - 0.5));
-        cells.push([u, v]);
-      }
-    return cells;
-  };
-  const densify = (pts, step) => {
-    const out = [pts[0]];
-    for (let i = 1; i < pts.length; i++) {
-      const [a, b] = pts[i - 1], [c, d] = pts[i], n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / step));
-      for (let k = 1; k <= n; k++) out.push([a + ((c - a) * k) / n, b + ((d - b) * k) / n]);
-    }
-    return out;
-  };
-  // Paved strip `width` wide draped on the ground: top `lift` above the highest ground across it.
-  const strip = (pts, width, m, lift = 0.15, step = 2) => {
-    const p = densify(pts, step);
-    add(kit.wall(p.map(([u, v], i) => {
-      const [a, b] = p[Math.max(i - 1, 0)], [c, d] = p[Math.min(i + 1, p.length - 1)];
-      const l = Math.hypot(c - a, d - b) || 1, nu = (-(d - b) / l) * width / 2, nv = ((c - a) / l) * width / 2;
-      const hs = [gr(u, v), gr(u + nu, v + nv), gr(u - nu, v - nv)];
-      return [u, v, Math.min(...hs) - 0.4, Math.max(...hs) + lift];
-    }), width, m));
-  };
-  const parapet = (pts, h = 1.1, m = mats.stone) =>
-    add(kit.wall(densify(pts, 4).map(([u, v]) => [u, v, gr(u, v) - 2, gr(u, v) + h]), 0.7, m));
-  // Wing from a to b (centre line), d deep, running d/2 past each end so neighbours overlap at the corners.
-  const wing = (a, b, d, h, extra = {}) => {
-    const du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv), turn = Math.atan2(dv, du);
-    const u = (a[0] + b[0]) / 2, v = (a[1] + b[1]) / 2;
-    const r = kit.block(site, { u, v, w: len + d, d, h, turn, winSpacing: 3.2, ...extra });
-    const { top, bottom } = r.userData;
-    add(r, at(box(len + d + 0.2, top - h + 0.8 - bottom, d + 0.2, mats.stone), u, v, bottom, turn));
-    return { u, v, turn, top, len: len + d };
-  };
-  const chimneys = (w, offs) => add(at(group(...offs.map(([a, b]) => at(box(0.8, 3, 0.8, mats.stone), a, b, w.top))), w.u, w.v, 0, w.turn));
+  const { put, mass, onFace, onEnd, rows, chimney, gallery, G, slab, rim, strip } = kit.onMap(g, site);
 
-  // ── South range: cells and guest rooms, arcaded ground-floor loggia and a timber balcony facing the town.
-  const S = wing([-4, -14.5], [28, -0.5], 7, 6.5);
-  chimneys(S, [[-12, 1.5], [0, -1.5], [12, 1.5]]);
-  add(at(group(
-    at(kit.arcade(S.len - 4, 3, 9, mats.plaster, 0.5), 0, -4, gr(S.u, S.v) - 0.2),
-    at(kit.balcony(S.len - 8, 1.5, mats.timber), 0, -3.5, S.top - 3.1),
-    at(kit.hipRoof(S.len - 8, 1.5, 0.4, mats.tileDark, 0.2), 0, -4.3, S.top - 0.3),
-  ), S.u, S.v, 0, S.turn));
+  // ── Courts: the level ground between the buildings, and the walled court on the south-east edge.
+  slab([[772, -146], [784, -148], [806, -136], [802, -123], [796, -121], [783, -121.6], [775, -133], [769, -138]], 524, 528.2, mats.concrete);
+  slab([[776.5, -131.6], [783.4, -122.4], [794.8, -129.6], [784.6, -138.4]], 528, 528.5, mats.garden);
+  const court = [[808, -156], [806, -160], [803, -165], [800, -169], [796.6, -172.6], [792, -174.4]];
+  slab([[789, -153], [806, -146], ...court, [787, -174]], 518, 530.1, mats.stone);
+  rim(court, 0, 531);
 
-  // ── East range up the east arm: refectory below, cells above; gallery facing the court.
-  const E = wing([35, -3], [27, 19], 9, 6);
-  chimneys(E, [[-6, 2], [5, -2]]);
-  add(at(group(
-    at(kit.balcony(16, 1.4, mats.timber), 0, -4.5, E.top - 3.1),
-    at(kit.hipRoof(16, 1.4, 0.4, mats.tileDark, 0.2), 0, -5.2, E.top - 0.3),
-  ), E.u, E.v, 0, E.turn + Math.PI));
-
-  // ── Katholikon (1475/76): small two-column cross-in-square, one dome on a drum, brick-banded ochre ashlar,
-  // barrel-vaulted narthex (1689) to the west; it backs onto the south range.
-  {
-    const u = 5, v = -2, turn = deg(23);
-    const { lo, hi } = kit.groundRange(site, u, v, 17, 10, turn);
-    const F = hi + 0.3;
-    add(at(group(
-      at(box(17, F - lo + 1, 10, mats.stone), -0.5, 0, lo - 1),
-      at(box(8, 7, 8, mats.ashlar), 1.5, 0, F),
-      at(box(6, 5.5, 8.4, mats.ashlar), -5.5, 0, F),
-      at(box(8.2, 0.35, 8.2, mats.brick), 1.5, 0, F + 3.3),
-      at(box(8.2, 0.35, 8.2, mats.brick), 1.5, 0, F + 5.6),
-      at(box(6.2, 0.35, 8.6, mats.brick), -5.5, 0, F + 3.3),
-      at(kit.apse(2.5, 5.8, mats.ashlar), 5.5, 0, F),
-      at(kit.hipRoof(8, 8, 1.5, mats.tile), 1.5, 0, F + 7),
-      at(kit.gableRoof(8.4, 6, 1.6, mats.tileDark, 0.3, mats.ashlar), -5.5, 0, F + 5.5, Math.PI / 2),
-      at(box(4, 2, 4, mats.ashlar), 1.5, 0, F + 7.2),
-      at(kit.drum(2, 3, 8, mats.ashlar), 1.5, 0, F + 9.2),
-      at(kit.drumWindows(2, 8, 0.4, 1.4), 1.5, 0, F + 10),
-      at(kit.drum(2.25, 0.3, 8, mats.tile), 1.5, 0, F + 12.2),
-      at(kit.dome(2.1, mats.tile, 8, 3), 1.5, 0, F + 12.4),
-      at(kit.cross(1.4), 1.5, 0, F + 14.4),
-      at(kit.windows(2, 3, 0.6, 1.6), 1.5, 4.06, F + 2.5, Math.PI),       // north windows, onto the court
-      at(kit.windows(1, 1, 1.4, 2.6), -8.5, 0, F, -Math.PI / 2),          // west door
-    ), u, v, 0, turn));
+  // ── Long range (cells and guest rooms) with a lower wing toward the court.
+  const R = 0.53, long = [794.6, -147.2, 27, 11, 526, 533.4, R], low = [804.6, -149.4, 11, 7, 516, 531, R];
+  mass(...long, 2.1, mats.tile);
+  rows(long, 0, [[4, 2.6, -5, 531.2]]);
+  rows(long, 1, [[8, 2.9, 0, 530.8]]);
+  mass(...low, 1.3, mats.tile);
+  rows(low, 0, [[3, 3, 0, 528.6]]);
+  for (const s of [-9, -3, 3, 9]) chimney(long[0] + s * Math.cos(R) - 4 * Math.sin(R), long[1] + s * Math.sin(R) + 4 * Math.cos(R), 533.4, 537);
+  { // timber loggia on the edge, where the nets came up
+    const loggia = [812.8, -145.6, 5.6, 4.8, 505, 527.4, R];
+    mass(...loggia, 0.1);
+    put(box(5, 2.8, 4.2, mats.timber), loggia[0], loggia[1], 527.4, R);
+    onFace(gallery(8.2, 1.9, 2.8, 4), loggia[0], loggia[1], 4.8, R, 0, 0, 527.4);
+    onEnd(gallery(8.6, 1.9, 2.8, 3), loggia, 1, 527.4);
+    put(kit.hipRoof(9.6, 8.2, 1.6, mats.tile, 0.4), loggia[0], loggia[1], 530.2, R);
   }
 
-  // ── Gatehouse on the east face of the east range, gate facing the walk from the stair; St John's round
-  // rock-cut chapel (1682) just inside the passage on the court side.
-  const gate = [39, 12.5];
-  {
-    const gh = kit.block(site, { u: 35.5, v: 12.5, w: 7, d: 7, h: 9, wallMat: mats.stone, winSpacing: 3 });
-    add(gh, at(kit.windows(1, 1, 2, 3), gate[0] + 0.05, gate[1], gr(...gate), Math.PI / 2));
-    const c = [23.5, 9.5], { lo, hi } = kit.groundRange(site, ...c, 6, 6), F = hi + 0.2;
-    add(at(group(
-      at(kit.drum(2.8, F - lo + 4.5, 10, mats.stone), 0, 0, lo - 0.5),
-      at(kit.drum(3, 0.3, 10, mats.tile), 0, 0, F + 4),
-      at(kit.dome(2.8, mats.tile, 10, 3), 0, 0, F + 4.2),
-      at(kit.cross(1.2), 0, 0, F + 7),
-    ), ...c));
+  // ── Arcaded range on the north-east, over the terrace where the stair arrives.
+  const E = 2.06, east = [808.4, -132.6, 19.5, 8, 520, 530.6, E];
+  mass(...east, 1.8, mats.tile);
+  onFace(group(kit.windows(3, 3.3, 2.5, 3.1, mats.dark), at(kit.arcade(10, 4, 3, mats.ashlar, 0.6), 0, -0.4)), east[0], east[1], east[3], E, 0, -3.8, 523);
+  onFace(group(at(kit.arcade(8.4, 2.4, 5, mats.brick, 0.2), 0, -0.1), kit.windows(5, 1.68, 1.1, 1.9)), east[0], east[1], east[3], E, 0, -2, 527.6);
+  rows(east, 0, [[2, 1.6, -8, 527.8, 0.9, 1.5], [2, 1.6, 5.6, 527.8, 0.9, 1.5], [1, 1, 5, 524]]);
+  rows(east, 1, [[3, 3, 5, 529]]);
+  chimney(807, -127.4, 531, 534.4);
+  onEnd(group(at(kit.arcade(6, 3.4, 1, mats.ashlar, 0.5), 0, -2.6), at(box(0.5, 3.4, 2.8, mats.ashlar), -2.75, -1.4), at(box(0.5, 3.4, 2.8, mats.ashlar), 2.75, -1.4), at(kit.hipRoof(6, 3, 0.8, mats.tile, 0.4), 0, -1.4, 3.4)), east, 1, 526.4);
+
+  // ── Church of the Holy Trinity (1475/76): narrow and tall at the range's west end, on the rock, one low drum.
+  const old = [777.4, -149.6, 9.6, 7, 524, 534.6, R];
+  mass(...old, 1.9, mats.tile, mats.ashlar);
+  for (const h of [528, 530.8, 533.2]) put(box(9.8, 0.3, 7.2, mats.brick), old[0], old[1], h, R);
+  rows(old, 1, [[2, 3.6, 0, 531.4, 0.6, 1.3], [2, 3.6, 0, 528.8, 0.5, 1]]);
+  onEnd(kit.windows(1, 1, 0.7, 1.5), old, -1, 531);
+
+  // ── The large church south of the range: nave along north–south, gabled transepts, a tall eight-sided drum, apse to the south.
+  const N = 1.6, nave = [785.4, -165.4, 18, 9, 526, 535.8, N], cross = [785.5, -168.4];
+  mass(...nave, 2.5, mats.tile);
+  mass(...cross, 11, 5.6, 526, 536.2, N - Math.PI / 2, 2, mats.tile, mats.stone, true);
+  put(kit.apse(3.2, 9.4, mats.stone), nave[0] - 9 * Math.cos(N), nave[1] - 9 * Math.sin(N), 525, N + Math.PI);
+  for (const h of [530.6, 534.6]) put(box(18.2, 0.25, 9.2, mats.brick), nave[0], nave[1], h, N);
+  for (const side of [0, 1]) {
+    rows(nave, side, [[1, 1, 7, 531.4, 0.6, 1.8], [2, 3, 3, 531.4, 0.6, 1.8], [1, 1, -7.2, 531.4, 0.6, 1.8]]);
+    onFace(group(at(kit.arcade(3.4, 5.6, 1, mats.brick, 0.25), 0, -0.05), at(kit.windows(2, 0.9, 0.6, 2.2), 0, -0.2, 1.4)), cross[0], cross[1], 11, N, side, 0, 530);
   }
+  onFace(kit.windows(1, 1, 1.3, 2.5, mats.timber, 0.1), nave[0], nave[1], 9, N, 0, 4.4, 530.1);
+  const drum = (x, y, r, foot, h) => put(group(kit.drum(r, h, 8, mats.brick), at(kit.drumWindows(r, 8, r * 0.42, h * 0.62, mats.ashlar), 0, 0, h * 0.24),
+    at(kit.drumWindows(r + 0.04, 8, r * 0.17, h * 0.46), 0, 0, h * 0.3), at(kit.cone(r + 0.5, r * 0.5, 8, mats.tile), 0, 0, h), at(kit.cross(1.1), 0, 0, h + r * 0.45)), x, y, foot, N + Math.PI / 8);
+  put(box(6.2, 1.6, 6.2, mats.stone), ...cross, 537, N);
+  drum(...cross, 2.8, 538.4, 5);
+  drum(777.6, -149.4, 1.8, 535.2, 3);
 
-  // ── West wall with the garden gate, and the parapet along the north-west cliff edge: they close the court.
-  const westGate = [-8.4, -9];
-  parapet([[-8.6, -16], [-8.4, -4.5]], 3, mats.plaster);
-  add(at(kit.windows(1, 1, 1.6, 2.4, mats.dark, 0.4), ...westGate, gr(...westGate), -Math.PI / 2));
-  parapet([[-8.4, -4.5], [4, 3], [14, 8.2], [22.5, 12.5], [23.5, 18], [24, 23.5]]);
-
-  // ── Paved court inside the unit (the buildings cover its edges).
-  cover([[-8, -15], [-8, -4.5], [4, 3], [14, 8.2], [22.5, 12.5], [24, 23.5], [30, 23.5], [36, -4], [26, -7], [-3, -13.5]],
-    mats.concrete, 4.5, 0.08);
-
-  // ── Garden terrace: rays from the middle of the summit run out to the cliff (or the buildings); their ends
-  // make the garden outline, and the cliff ends make its parapet.
-  const outline = kit.offsetRing(site.ring, 3), C = [-18, -28];
-  const front = [Math.sin(S.turn), -Math.cos(S.turn)];                   // outward normal of the south range
-  const sFace = [S.u + front[0] * 3.5, S.v + front[1] * 3.5];
-  const built = (u, v) => u > -9 && (u - sFace[0]) * front[0] + (v - sFace[1]) * front[1] < 0.5;
-  const rays = [];
-  for (let k = 0; k < 48; k++) {
-    const a = (k * 2 * Math.PI) / 48, cu = Math.cos(a), cv = Math.sin(a);
-    let r = 1, edge = true;
-    for (; r < 90; r += 1) {
-      const u = C[0] + cu * r, v = C[1] + cv * r;
-      if (built(u, v)) { edge = false; break; }
-      if (gr(u, v) < -2.5 || !inRing(u, v, outline)) break;
-    }
-    const rr = r - (edge ? 1.5 : 0.5);
-    rays.push({ p: [C[0] + cu * rr, C[1] + cv * rr], edge });
+  // ── West of it: its low annexe, the belfry and the paved court.
+  const annexe = [778.2, -166, 17, 5.4, 526, 533, N];
+  mass(...annexe, 1.5, mats.tile);
+  rows(annexe, 1, [[4, 3.6, 0, 530.8, 0.8, 1.2]]);
+  { // belfry: four corner piers, a bell, a low tiled roof
+    const o = group(box(3.2, 0.4, 3.2, mats.stone), at(kit.hipRoof(3.2, 3.2, 1.1, mats.tile, 0.4), 0, 0, 4.2), at(kit.cross(0.8), 0, 0, 5.2), at(kit.cone(0.5, 0.8, 8, mats.dark), 0, 0, 2.6));
+    for (const u of [-1.1, 1.1]) for (const v of [-1.1, 1.1]) o.add(at(box(1, 4.2, 1, mats.stone), u, v));
+    put(o, 772.6, -164.6, G(772.6, -164.6) - 0.3, N);
   }
-  const rim = rays.map((x) => x.p);
-  const lawns = cover(rim, mats.garden, 6, 0.12, (lo, hi) => lo > -3 && hi - lo < 6);
-  // parapet: each run of cliff-side ray ends (the rays are a ring, so start just after a building-side one)
-  const s0 = rays.findIndex((x) => !x.edge);
-  let run = [];
-  for (let i = 1; i <= rays.length; i++) {
-    const x = rays[(s0 + i) % rays.length];
-    if (x.edge) run.push(x.p);
-    if ((!x.edge || i === rays.length) && run.length > 1) { parapet(run); run = []; }
-    if (!x.edge) run = [];
-  }
-  // walk from the garden gate across the terrace to the cross on the south-west tip, facing the town
-  const tip = rim.reduce((b, p) => (Math.hypot(p[0] + 54, p[1] + 50) < Math.hypot(b[0] + 54, b[1] + 50) ? p : b));
-  const cross = [tip[0] + (C[0] - tip[0]) * 0.08, tip[1] + (C[1] - tip[1]) * 0.08];
-  strip([westGate, [-24, -12], [-40, -16], [-46, -27], cross], 2.2, mats.concrete, 0.3);
-  add(at(box(2.4, 1.6, 2.4, mats.stone), ...cross, gr(...cross) - 0.6));
-  add(at(kit.cross(6), ...cross, gr(...cross) + 1, Math.atan2(cross[1], cross[0]) + Math.PI / 2));
-  lawns.forEach(([u, v], i) => {
-    if ((i * 7) % 5 === 0) add(at(kit.cypress(7 + ((i * 3) % 4)), u + 1.2, v - 0.8, gr(u + 1.2, v - 0.8) - 0.3));
-  });
+  slab([[752, -158], [757, -156.4], [771, -157], [771.6, -162.6], [764, -164], [753, -163.4]], 526, 530.2, mats.concrete);
 
-  // ── Small garden on the shelf outside the gate (OSM garden), two cypresses.
-  cover([[56, 16], [47, 13], [41, 7], [43, 2], [48, 4], [53, 3]], mats.garden, 3, 0.12, (lo, hi) => lo > -4 && hi - lo < 3);
-  for (const [u, v] of [[45, 6], [51, 8]]) add(at(kit.cypress(8), u, v, gr(u, v) - 0.3));
+  // ── Chapel by the lawn, and the low house on the edge behind it.
+  const chapel = [771, -141, 4.6, 4.2, 526, 532, R];
+  mass(...chapel, 1.2, mats.tile, mats.ashlar);
+  put(box(4.8, 0.3, 4.4, mats.brick), chapel[0], chapel[1], 529.2, R);
+  onEnd(kit.windows(2, 1.8, 0.6, 1.2), chapel, 1, 529.8);
+  onFace(kit.windows(2, 1.8, 0.6, 1.2), chapel[0], chapel[1], chapel[3], R, 1, 0, 529.8);
+  mass(775.4, -127, 9, 4.6, 514, 526.6, 1.1, 1.4, mats.tile);
+
+  // ── Walls along the edges: the terrace at the head of the stair, and the north side by the lawn.
+  rim([[830.4, -123], [829, -129], [830, -133.6], [827.4, -137.6], [821, -139.4]], 0, 524.3);
+  rim([[824.4, -117.6], [822.4, -114], [819, -110.6], [815, -107.4], [809, -104.8], [803, -104.4], [795, -107]], 0, 527.5);
+
+  // ── The bare south-west of the summit: a white-walled viewing terrace with the cross that faces Kalampaka, a hut,
+  // and the path from the church. Its wall runs back along the south edge.
+  const view = [[726, -193], [733.6, -198.6], [745, -193.4], [754.4, -189.6], [752, -186], [744, -185], [735, -189.4]];
+  slab(view, 526, 532.9, mats.concrete);
+  add(kit.wall([...view.slice(0, 5)].map(([x, y]) => [x - site.x, y - site.y, 529 - site.base, 533.8 - site.base]), 0.5, mats.plaster));
+  put(box(1.8, 1.2, 1.8, mats.stone), 734, -196.4, 532.8);
+  put(kit.cross(5, mats.white), 734, -196.4, 534, -0.35);
+  strip([[771, -160], [764, -166.5], [757, -174], [750, -181.6]].map(([x, y]) => [x - site.x, y - site.y]), 2.2, mats.concrete, 0.2);
+  rim([[757, -189.5], [764, -186], [772, -182], [779, -178.6], [785, -177.6]], 1);
+  mass(717.6, -182, 7.4, 3.6, 526, 531, -1.1, 1.1, mats.tile);
+
+  // ── Planting: cypresses by the arcade and on the rock, low round trees on the terraces.
+  for (const [x, y, h, foot] of [[815.4, -125.4, 9], [817, -122.6, 8], [802.4, -159.6, 4.5, 530], [799, -166, 4, 530], [762, -154, 8.5], [765, -152, 7.5], [759, -168, 6], [738, -178, 6.5], [724, -188, 5]])
+    put(kit.cypress(h), x, y, foot ?? G(x, y) - 0.3);
+  for (const [x, y, r] of [[824.6, -133, 1.9], [827, -137.4, 1.7], [812, -110, 1.8], [806, -113, 1.6], [799, -117, 2], [817, -113.6, 1.5], [788, -118.4, 1.7], [764, -148, 1.8], [757, -152, 1.6], [768, -149, 1.4], [747, -172, 1.3], [797, -157.4, 1.5]])
+    put(group(kit.drum(0.18, 1.5, 5, mats.timber), at(kit.dome(r, mats.cypress, 7, 3), 0, 0, 1), at(box(r, 0.1, r, mats.cypress), 0, 0, 0.95)), x, y, G(x, y) - 0.2);
 
   // ── Rock-cut stair (1925): five flights zigzagging up the east cliff from the ravine floor to the shelf.
   const vS = 8, vN = 22, run0 = vN - vS, n = 5;
@@ -210,22 +143,21 @@ export function build(kit, site) {
   }
 
   // ── Walks: shelf walk from the stair top to the gate; the path from the road down into the ravine (OSM).
-  strip([[us[n - 1] - 1, vN + 1.2], [64, 19.5], [56, 18], [48, 15], gate], 2.6, mats.concrete, 0.2);
+  strip([[us[n - 1] - 1, vN + 1.2], [60, 21], [56.6, 17], [50, 11], [44.6, 5.6]], 2.6, mats.concrete, 0.2);
   strip([[261, 63], [256, 65], [252, 64], [246, 57], [242, 48], [238, 41], [235, 32], [232, 22], [223, 13], [213, 8],
     [199, 2], [190, -4], [179, -9], [175, -8], [175, -5], [177, 0], [190, 14], [203, 29], [206, 40], [206, 54],
     [203, 56], [200, 52], [196, 45], [191, 36], [176, 31], [165, 25], [156, 18], [148, 10], [143, 7], [141, 9],
     [142, 18], [146, 31], [147, 38], [145, 40], [140, 39], [136, 34], [127, 23], [119, 18], [110, 15], [104, 12],
     [90, 8.5], [us[0], vS - 1.2]], 2.4, mats.concrete, 0.15, 6);
 
-  // ── Goods cable car: winch house against the east range, two cables to a landing on the road side.
+  // ── Goods cable car: a hut on the edge of the terrace, two cables to a landing on the road side.
   {
-    const A = [34, 21], B = [228, 26];
-    const ra = kit.groundRange(site, ...A, 5, 5), rb = kit.groundRange(site, ...B, 5, 4);
-    const ya = ra.hi + 4, yb = rb.hi + 3.5;
+    const A = [47, 21], B = [228, 26];
+    const ra = kit.groundRange(site, ...A, 3, 3), rb = kit.groundRange(site, ...B, 5, 4);
+    const ya = ra.hi + 2.6, yb = rb.hi + 3.5;
     add(at(group(
-      at(box(5, ra.hi + 1 - ra.lo + 1, 5, mats.stone), 0, 0, ra.lo - 1),
-      at(box(5, 3, 5, mats.timber), 0, 0, ra.hi + 1),
-      at(kit.hipRoof(5, 5, 1.6, mats.tile, 0.4), 0, 0, ra.hi + 4),
+      at(box(3, ra.hi + 3 - ra.lo + 1, 2.6, mats.white), 0, 0, ra.lo - 1),
+      at(box(3.4, 0.25, 3, mats.concrete), 0, 0, ra.hi + 3),
     ), ...A));
     add(at(group(
       at(box(5, rb.hi + 3 - rb.lo + 1, 4, mats.concrete), 0, 0, rb.lo - 1),

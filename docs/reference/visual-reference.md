@@ -46,29 +46,33 @@ Common vocabulary [P]:
 - **Siting:** on Platys Lithos ("Broad Rock"), the largest summit; buildings spread along one long edge, rest is courtyards and garden [P][S]. The hillside behind (NW) is higher than the monastery and carries the road and coach parking [P].
 - **Elevation:** 613–615 m a.s.l., ~415 m above the valley floor [S en.wiki]; el.wiki says 534 m [?].
 - **Footprint:** OSM precinct ~270 × 90 m (~1.8 ha) [OSM]; one Greek source says 50 stremmata [?].
-- **Massing [P]:** long 3–4 storey guest/cell wing at the cliff edge with stacked arcaded loggias and timber galleries; a slim pale square tower mid-complex; katholikon group at the other end; stepped retaining walls below.
-- **Katholikon [S]:** 1544/45 nave added to a 1387/88 sanctuary; four-column cross-in-square, Athonite type with side choirs and a large columned lite. 12-sided main dome on a drum, 24 m high (single source [?]). From the south, two tall polygonal tiled drums are visible [P].
+- **Massing [P]:** everything stands at the south-east end and steps down the edge. Seen from the ravine, left to right: a big stone house with a stair turret, a small lantern and a roofed timber gallery along its foot; behind it the long hall and a square block with an eight-sided lantern; the net tower, four storeys of small windows under a timber loggia; the church's drum; a long north range with three rows of windows; the cells with a glazed bay; a low wing with galleries; the guest house and the cable car's shed. The refectory, the domed hearth and the old infirmary stand south of the church's court, a six-sided belfry west of it. A chapel, huts and farm buildings lie on the open plateau.
+- **Heights (measured, 2015 imagery):** courts 586–588 m, foot of the net tower about 555 m, its ridge 583 m, church ridge 597 m, top of the dome 602 m, refectory 597 m, plateau up to about 604 m; the rock under the roofs is estimated.
+- **Katholikon [S]:** 1544/45 nave added to a 1387/88 sanctuary; four-column cross-in-square, Athonite type with side choirs and a large columned lite. 12-sided main dome on a drum, 24 m high (single source [?]). The photos and the imagery show one large drum [P].
 - **Other buildings [S, monastery site]:** refectory 1557 (long, apsed, vaulted on five columns); hestia kitchen N of it (hemispherical vault with small smoke-hole dome); two-storey old infirmary 1572 (now museum); cave hermitage of St Athanasios left of the entrance; ossuary; cellar; chapel of Sts Constantine & Helen (1789).
 - **Access:** rock-cut stairs with tunnel sections, cut 1923; count given as 146 by most sources, ~300 by visitmeteora [?]. Vrizoni net tower near the entrance [S]. A service cable car crosses from the car-park side (Commons category exists) [S/P].
 
 ### Varlaam (All Saints)
 - **Siting:** whole summit of its pillar; rock ~373 m above the valley, 595 m a.s.l. [S].
 - **Footprint:** OSM precinct ~80 × 60 m (~0.36 ha) [OSM].
-- **Massing [P]:** buildings ring a paved courtyard terrace; high stone retaining wall with blind arches; 2–3 storey wings.
+- **Heights (measured, 2015 imagery):** roofs 549–560 m, south terrace 544–546 m, garden 532–537 m; the ground under the roofs (544–549 m) is estimated. The map's building outlines lie some 7 m too far north.
+- **Massing [P]:** bare stone walls, not plaster. Old north range on the cliff edge, church beside it, south-west wing three to four storeys over the garden; a paved terrace south of them on a high stone wall with two rows of blind arches; entrance building over the gate.
 - **Katholikon [S]:** 1541/42, Athonite cross-in-square, two domes (naos and narthex); warm red-ochre masonry [P].
 - **Distinctive:**
-  - 1536 tower with windlass and rope net [S].
-  - Small round/octagonal open kiosk with a conical red-tile roof at the tip of the terrace [P].
+  - 1536 tower with windlass and rope net [S], at the north-east corner, stone with a timber gallery on top [P].
+  - Small open kiosk with brick arches on columns and a low tiled dome at the tip of the terrace [P].
+  - Garden about 10 m below the terrace, inside a battlemented wall [P].
   - Switchback stone staircase with parapets on the cliff face down to a footbridge over the gap to the car park [P]; 195 steps cut 1923 [S].
   - Service cable car [S]; 12-ton oak water barrel; garden; chapel of the Three Hierarchs (single-aisle, timber roof); kitchen with octagonal dome/chimney [S].
 - Great Meteoron is visible on the higher rock directly behind, to the west [P].
 
 ### Roussanou (St Barbara, nunnery)
 - **Siting:** covers the entire top of a narrow vertical pillar; walls continue the cliff line so rock and building read as one mass [S][P]. Lower than its neighbours, 484 m a.s.l. [S].
-- **Footprint:** OSM polygon 121 × 92 m includes the lower grounds; the summit building is far smaller, my guess ~30 × 20 m [?].
-- **Massing:** three storeys; katholikon and cells on the ground floor, guest rooms and cells above [S]. Cream-plastered upper storeys over stone, red tile roofs, timber overhanging balconies [P].
+- **Footprint:** OSM polygon 121 × 92 m includes the lower grounds; the old monastery on the summit is about 30 × 13 m, long side WSW–ENE, roofs at 485–489 m [measured from the imagery]. Rock top about 476–480 m [estimated from the roofs and storeys], road at its west foot about 437 m.
+- **Massing:** three storeys; katholikon and cells on the ground floor, guest rooms and cells above [S]. Pale stone walls, plaster only on the top storey of the north-west side; old tile roofs; a timber gallery on a slim square tower on the south-east side; a lower round corner at the west end [P].
 - **Katholikon [S]:** small, built 1530 (or 1545), cruciform two-column Athonite type; one tall polygonal (octagonal) dome with one single-light window per face; sanctuary faces north because of the rock.
-- **Access:** concrete stairs plus two small solid bridges of 1930 replacing an 1868 wooden one [S]; ~140 steps [S, approximate].
+- **Access:** concrete stairs to a round terrace on a knob of rock, then a stair and a light footbridge to the door [P]; two small solid bridges of 1930 replacing an 1868 wooden one [S]; ~140 steps [S, approximate].
+- **Nuns' building:** newer, stone with bright red roofs and two storeys of timber balconies, stepping down the garden side at the south-east foot of the rock; roofs at 470–474 m [P][measured].
 - **Base:** cypresses, ivy and gardens around the foot of the pillar [P].
 
 ### St Nicholas Anapafsas
@@ -76,10 +80,11 @@ Common vocabulary [P]:
 - **Footprint:** OSM precinct ~41 × 27 m [OSM].
 - **Massing:** three to four stacked levels [S][P]:
   - entrance level: chapel of St Anthony and crypt
-  - middle: katholikon with a low windowless dome (frescoes 1527)
+  - middle: katholikon with a low windowless dome (frescoes 1527), which does not show above the roof [P]
   - top: old refectory/reception room, ossuary, chapel of St John
+- **Heights (measured, 2015 imagery):** roofs 413–418 m, west terrace 418 m, belfry knob about 421 m, path at the foot of the east front about 390 m; the rock under the roofs is estimated.
 - No courtyard [S].
-- **Look [P]:** sheer stone walls rising from the rock, top storey with dark timber balconies, orange tile roofs; a tiny detached belfry kiosk on the highest rock knob beside the building.
+- **Look [P]:** one long stone block with few small windows under a low orange tile roof, hanging down the east side of the rock; timber loggia at the west end of the south front, small timber porch low on the east front, stacked balconies at the north-east corner; a walled terrace with two flags on the summit to the west; a tiny detached belfry kiosk on the highest rock knob beside the building.
 - **Setting [P]:** surrounded by dark fluted pillars; a ruined wall stump crowns an adjacent pillar.
 - **Access:** footpath and steps up from the Kastraki road.
 - **Status:** en.wiki's infobox calls it "extant but inactive as of December 2025" [?].
@@ -87,7 +92,8 @@ Common vocabulary [P]:
 ### Holy Trinity (Agia Triada)
 - **Siting:** on a slender isolated pinnacle, over 400 m high, ~570 m a.s.l. [S]. Buildings sit on one part of the summit; the rest is garden and bare rock.
 - **Footprint:** OSM precinct ~150 × 65 m (~0.8 ha); Wikipedia gives a summit garden of ~0.8 ha [S][OSM].
-- **Massing [P]:** low 2-storey range with an arcaded ground-floor loggia, orange tile roofs, cypresses; low wall around a bare rock platform at the tip.
+- **Massing [P]:** all buildings stand on the north-east of the summit. A long low range (cells) with a row of chimneys; the small old church at its west end; an arcaded two-storey range facing the terrace where the stair arrives (three arches, five arched windows above); a timber loggia on the south-east edge; south of the range a large church with a tall eight-sided brick drum, a low annexe and a belfry on its west side. North of the range a walled lawn with a small chapel. The rest is bare rock with a white-walled viewing terrace and a white cross toward the town.
+- **Heights (measured, 2015 imagery):** courts 528–530 m, stair terrace 523 m, long range 535 m at the ridge, old church's drum about 538 m, bare summit up to 535 m; the rock under the roofs is estimated. The large church's drum was built after 2015: its size comes from photos.
 - **Katholikon [S]:** 1475/76, small two-column cross-in-square with one dome; brick-and-tile exterior; barrel-vaulted narthex 1689 (one source counts a second dome [?]). Rock-cut round chapel of St John the Baptist (1682) by the entrance passage.
 - **Access:** path down from the road into the ravine, then ~140–145 rock-cut steps (1925) partly in tunnels/ledges on the cliff [S][P]. Service cable car/funicular from the road side; old winch in the courtyard [S].
 - Kalampaka lies directly below; a footpath links the two [S]. Featured in the 1981 Bond film.
@@ -95,10 +101,12 @@ Common vocabulary [P]:
 ### St Stephen (Agios Stefanos, nunnery)
 - **Siting:** whole top of a broad rock at the SE end, directly above Kalampaka; the monastery most visible from town [S]. About 575 m a.s.l. (510 m also quoted) [?].
 - **Footprint:** OSM precinct ~80 × 70 m (~0.4 ha) [OSM].
-- **Massing [P]:** fortress-like; long 2–3 storey stone ranges along the cliff edge with small regular windows, tile roofs, many chimneys; inner courtyard and flower gardens; small pavilion on a terrace at the cliff edge.
+- **Massing [P]:** a ring of rough stone ranges on the cliff edge with small arched windows and rows of chimneys: a long north range over the drop, a three-storey gate wing at its corner with a lower block beside it, east and south wings, and two west wings, the lower one opening to its garden with an arcade. The church stands inside the ring next to a square block with a lantern. South of it: clipped gardens, cypresses, a newer cross-shaped chapel with an arched porch, and bare rock out to a small pavilion.
+- **Heights (measured, 2015 imagery):** courts 526–528 m, gate about 523 m, ranges 534–536 m at the ridge, main dome about 542 m; the rock under the roofs is estimated.
 - **Churches [S]:**
   - old St Stephen (15th c., renovated 1545): small single-aisle church
   - new St Charalambos (1798): Athonite cross-in-square, multi-domed
+- New church layout [P]: one large drum near the middle, two small ones over the east end, a half-round choir on each long side.
 - New church look [P]: cylindrical drums painted terracotta-pink with white arched pilaster strips and scalloped tile eaves, over ochre ashlar walls.
 - **Access:** no steps; a short fixed footbridge from the road over a narrow chasm [S]. Bridge length not found [?].
 - Bombed in WWII, frescoes damaged in the Civil War [S].

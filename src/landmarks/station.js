@@ -38,7 +38,7 @@ export function build(kit, site) {
     const [u, v] = [e.mid[0] + (off * (e.q[0] - e.p[0])) / e.len, e.mid[1] + (off * (e.q[1] - e.p[1])) / e.len];
     add(
       at(kit.windows(n, sp, w + 0.25, h + 0.25, mats.blueTrim, 0.05), u, v, y - 0.12, e.turn),
-      at(kit.windows(n, sp, w, h, mats.dark, 0.1), u, v, y, e.turn),
+      at(kit.windows(n, sp, w, h, mats.pane, 0.1), u, v, y, e.turn),
     );
   };
 

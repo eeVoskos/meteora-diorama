@@ -2,7 +2,7 @@
 // Each is built in its own frame (u along the long axis, apse toward +u = the east end, v across) from kit
 // shapes, then all are merged per material. Heights are absolute (m a.s.l.).
 import * as kit from './landmarks/kit.js';
-import { mergeByMaterial } from './landmarks/index.js';
+import { CHURCH_GLOW, mergeByMaterial } from './landmarks/index.js';
 import { churchPlan, seatHeights } from './rules.js';
 import { hash01, mulberry32 } from './geom.js';
 
@@ -112,14 +112,15 @@ function buildOne(b, hf) {
   return at(group(...parts), pl.cx, pl.cy, 0, turn);
 }
 
-export function buildChurches(osm, hf, ids) {
-  const root = group();
+// lit: ids of the churches that are floodlit at night.
+export function buildChurches(osm, hf, ids, lit) {
+  const bright = group(), dark = group();
   const kinds = { chapel: 0, parish: 0, large: 0 };
   let skipped = 0;
   for (const b of osm.buildings) {
     if (!ids.has(b.id)) continue;
     try {
-      root.add(buildOne(b, hf));
+      (lit.has(b.id) ? bright : dark).add(buildOne(b, hf));
       kinds[churchPlan(b).kind]++;
     } catch (e) {
       skipped++;
@@ -127,7 +128,8 @@ export function buildChurches(osm, hf, ids) {
   }
   console.info(`churches skipped: ${skipped}`);
   console.info(`churches: ${kinds.chapel} chapel, ${kinds.parish} parish, ${kinds.large} large`);
-  const out = mergeByMaterial(root);
+  const site = { x: 0, y: 0, ground: (u, v) => hf.at(u, v) };
+  const out = group(...[[bright, CHURCH_GLOW], [dark]].filter(([g]) => g.children.length).map(([g, glow]) => mergeByMaterial(g, site, glow)));
   out.name = 'churches';
   out.userData.kinds = kinds;
   return out;

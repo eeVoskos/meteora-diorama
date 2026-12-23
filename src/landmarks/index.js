@@ -30,7 +30,7 @@ export { landmarkSkipIds };
 const ALLOWED = new Set(Object.values(kit.mats));
 
 // Site handed to every module: ring and box in the local frame (origin at the outline centroid, u east, v north),
-// base = median terrain height under the outline (m a.s.l.), ground(u, v) = terrain height relative to base.
+// x, y = that origin in map metres, base = median terrain height under the outline (m a.s.l.), ground(u, v) = terrain height relative to base.
 function siteFor(l, osm, hf) {
   const { ring: flat } = landmarkRing(l, osm);
   const [cx, cy] = centroid(flat);
@@ -46,13 +46,37 @@ function siteFor(l, osm, hf) {
   if (!hs.length) for (const [u, v] of ring) hs.push(hf.at(u + cx, v + cy));
   hs.sort((a, b) => a - b);
   const base = hs[hs.length >> 1];
-  return { cx, cy, site: { ring, box: { w, d, angle }, base, ground: (u, v) => hf.at(u + cx, v + cy) - base } };
+  return { cx, cy, site: { x: cx, y: cy, ring, box: { w, d, angle }, base, ground: (u, v) => hf.at(u + cx, v + cy) - base } };
 }
 
 const placeholder = (site) => kit.group(kit.prism(site.ring, 6, kit.mats.plaster));
 
+// Splits window panes (6 vertices each) into [lit, dark]; the same ones light up on every load.
+function splitPanes(g, share) {
+  const p = g.attributes.position.array, out = [[], []];
+  for (let i = 0; i < p.length; i += 18) {
+    const h = Math.abs(Math.sin(p[i] * 12.9898 + p[i + 1] * 78.233 + p[i + 2] * 37.719) * 43758.5453) % 1;
+    out[h < share ? 0 : 1].push(...p.subarray(i, i + 18));
+  }
+  return out.map((a) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3)));
+}
+
+// The `flood` attribute night.js reads: how strongly each vertex is floodlit, and its height above the ground.
+function flood(g, site, [x, y, r, strength = 1]) {
+  const p = g.attributes.position, a = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = -p.getZ(i);
+    a[2 * i] = strength * (1 - THREE.MathUtils.smoothstep(Math.hypot(u + site.x - x, v + site.y - y), 0.8 * r, 1.3 * r));
+    a[2 * i + 1] = p.getY(i) - site.ground(u, v);
+  }
+  g.setAttribute('flood', new THREE.BufferAttribute(a, 2));
+}
+
+export const CHURCH_GLOW = [0, 0, Infinity, 0.85]; // a whole church, softer than the monasteries
+
 // One mesh per material; throws if the module used anything outside kit.mats or produced nothing.
-export function mergeByMaterial(root) {
+// With glow (see registry.js) some windows light up at night and the walls are floodlit.
+export function mergeByMaterial(root, site, glow) {
   root.updateMatrixWorld(true);
   const byMat = new Map();
   root.traverse((o) => {
@@ -61,9 +85,15 @@ export function mergeByMaterial(root) {
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
     g.applyMatrix4(o.matrixWorld);
-    g.computeVertexNormals();
-    if (!byMat.has(o.material)) byMat.set(o.material, []);
-    byMat.get(o.material).push(g);
+    const add = (m, part) => {
+      if (!part.attributes.position.count) return;
+      part.computeVertexNormals();
+      if (glow) flood(part, site, glow);
+      if (!byMat.has(m)) byMat.set(m, []);
+      byMat.get(m).push(part);
+    };
+    if (glow && o.userData.lit && o.material === kit.mats.dark) splitPanes(g, o.userData.lit).forEach((part, i) => add(i ? kit.mats.dark : kit.mats.pane, part));
+    else add(o.material, g);
   });
   if (!byMat.size) throw new Error('no meshes');
   const out = new THREE.Group();
@@ -88,7 +118,7 @@ export function buildLandmarks(osm, hf) {
     const { cx, cy, site } = siteFor(l, osm, hf);
     let g;
     try {
-      g = mergeByMaterial(l.build(kit, site));
+      g = mergeByMaterial(l.build(kit, site), site, l.glow ?? (l.church && CHURCH_GLOW));
     } catch (e) {
       console.error(`landmark failed: ${l.key}: ${e.message}`);
       g = mergeByMaterial(placeholder(site));

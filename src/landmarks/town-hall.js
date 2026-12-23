@@ -44,7 +44,7 @@ function framedRow(kit, e, n, w, h, y, frame = kit.mats.blueTrim) {
   const sp = e.len / n;
   return kit.group(
     kit.at(kit.windows(n, sp, w + 0.3, h + 0.3, frame, 0.05), e.mid[0], e.mid[1], y - 0.15, e.turn),
-    kit.at(kit.windows(n, sp, w, h, kit.mats.dark, 0.1), e.mid[0], e.mid[1], y, e.turn),
+    kit.at(kit.windows(n, sp, w, h, kit.mats.pane, 0.1), e.mid[0], e.mid[1], y, e.turn),
   );
 }
 

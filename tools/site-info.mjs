@@ -29,7 +29,7 @@ const inside = [];
 for (let v = -150; v <= 150; v += 4) for (let u = -150; u <= 150; u += 4) if (pointInRing(cx + u, cy + v, ring)) inside.push(z(cx + u, cy + v));
 inside.sort((a, b) => a - b);
 const base = inside[inside.length >> 1];
-console.log(`terrain from ${dir}/, relative to the median height under the outline (about what site.ground returns), 12 m lattice, rows north to south:`);
+console.log(`terrain from private/, relative to the median height under the outline (about what site.ground returns), 12 m lattice, rows north to south:`);
 const us = []; for (let u = -120; u <= 120; u += 12) us.push(u);
 console.log('   u:' + us.map((u) => String(u).padStart(5)).join(''));
 for (let v = 120; v >= -120; v -= 12) console.log(`v=${String(v).padStart(4)}` + us.map((u) => String(Math.round(z(cx + u, cy + v) - base)).padStart(5)).join(''));

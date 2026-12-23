@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ringArea, centroid, pointInRing, orientedBox, mulberry32, hash01 } from '../src/geom.js';
+import { ringArea, centroid, pointInRing, orientedBox, mulberry32, hash01, noiseTable, ribbon } from '../src/geom.js';
 
 const unit = [0, 0, 1, 0, 1, 1, 0, 1];
 const reversed = [0, 0, 0, 1, 1, 1, 1, 0];
@@ -46,4 +46,27 @@ test('hash01 stays in [0,1) up to 2^53', () => {
   }
   assert.notEqual(hash01(1), hash01(2));
   assert.notEqual(hash01(2 ** 32 + 1), hash01(1)); // high bits matter
+});
+
+test('ribbon: width, distance along and winding round a bend', () => {
+  const line = Array.from({ length: 10 }, (_, k) => [50 * Math.sin(k * Math.PI / 18), 50 * Math.cos(k * Math.PI / 18), 10]).flat(); // quarter circle
+  const { pos, uv, index } = ribbon(line, 5);
+  assert.ok(Math.hypot(pos[0], pos[1]) > 54.9); // starts on the left bank: the outside of a right-hand bend
+  assert.ok(Math.abs(uv.at(-2) - 25 * Math.PI) < 0.2, `length ${uv.at(-2)}`);
+  let area = 0;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = ringArea([0, 1, 2].flatMap((k) => pos.slice(index[i + k] * 2, index[i + k] * 2 + 2)));
+    assert.ok(a > 0, `triangle ${i / 3} is turned over`);
+    area += a;
+  }
+  assert.ok(Math.abs(area - 250 * Math.PI) < 5, `area ${area}`);
+  assert.deepEqual(ribbon([], 5).index, []);
+});
+
+test('noiseTable: each cell carries its neighbours, wrapping at the edges', () => {
+  const n = 16, t = noiseTable(n), at = (i, j, c) => t[((j % n) * n + (i % n)) * 4 + c];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    assert.deepEqual([at(i, j, 1), at(i, j, 2), at(i, j, 3)], [at(i + 1, j, 0), at(i, j + 1, 0), at(i + 1, j + 1, 0)]);
+  }
+  assert.ok(new Set(t).size > 100, 'values are spread out');
 });

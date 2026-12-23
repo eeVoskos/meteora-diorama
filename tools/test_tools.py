@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import geo, build_osm
+import geo, build_osm, build_google as bg
 
 
 class GeoTest(unittest.TestCase):
@@ -66,6 +66,89 @@ class OsmMappingTest(unittest.TestCase):
         self.assertEqual(s({"surface": "dirt"}), "unpaved")
         self.assertIsNone(s({"surface": "asphalt"}))
         self.assertIsNone(s({}))
+
+
+class RiverTest(unittest.TestCase):
+    def test_follows_the_dark_channel_downhill(self):
+        w, h = 400, 200  # pale gravel falling to the west, with a 20 m wide dark channel along y = 100
+        dsm = [200 + i / 200 for _ in range(h) for i in range(w)]
+        rgb = bytes(90 if 90 <= j < 110 else 170 for j in range(h) for _ in range(3 * w))
+        r = bg.river(dsm, rgb, w, range(w * h), 0, 0)
+        xs, ys = [v + bg.HW for v in r[0::3]], [v + bg.HH for v in r[1::3]]
+        self.assertEqual(xs, sorted(xs, reverse=True))
+        self.assertTrue(xs[0] > w and xs[-1] < 0)  # runs off both edges
+        for y, wide in zip(ys, r[2::3]):
+            self.assertAlmostEqual(y, 100, delta=2)
+            self.assertAlmostEqual(wide, 20, delta=4)
+
+    def test_dry_ground_has_none(self):
+        self.assertEqual(bg.river([200.0] * 10000, bytes([170] * 30000), 100, range(10000), 0, 0), [])
+
+
+class RockTest(unittest.TestCase):
+    def test_trees_go_and_rock_stays(self):
+        one = lambda h: [0] * 24 + [h] + [0] * 24  # a 7 x 7 surface with one narrow thing on it
+        grey, green = bytes([110] * 147), bytes([30, 43, 68] * 49)
+        self.assertEqual(bg.without_trees(one(9), grey, 7, 1), [0] * 49)
+        self.assertEqual(bg.without_trees(one(14), grey, 7, 1), one(14))  # a pinnacle
+        self.assertEqual(bg.without_trees(one(14), green, 7, 1), [0] * 49)  # a tree on a cliff's edge
+        block = [9 * (i % 7 > 2) for i in range(49)]
+        self.assertEqual(bg.without_trees(block, grey, 7, 1), block)
+
+    def test_rock_detail(self):
+        was = bg.W, bg.H, bg.HW, bg.HH
+        bg.W, bg.H, bg.HW, bg.HH = 40, 40, 0, 0
+        try:  # flat rock 2 m above the drawn grid, 16 m square, in the middle of a 40 m block
+            args = [2.0] * 1600, bytearray(1600), [[12, 12, 28, 12, 28, 28, 12, 28]]
+            fine = bg.rock_detail(*args, set(), 11, 11, [0.0] * 121, 0, 0)
+            self.assertEqual(len(fine), 36)                              # 4 x 4 cells of rock and a ring to fade out in
+            self.assertEqual(fine[4 * 11 + 4], [2.0] * 16)               # inside: the whole difference
+            self.assertEqual(fine[2 * 11 + 4][:4], [0.0] * 4)            # nothing on the outer edge
+            self.assertNotIn(4 * 11 + 4, bg.rock_detail(*args, {4 * 11 + 4}, 11, 11, [0.0] * 121, 0, 0))  # levelled for a building
+        finally:
+            bg.W, bg.H, bg.HW, bg.HH = was
+
+
+class ForestTest(unittest.TestCase):
+    def test_woods_are_dark_and_rough(self):
+        w = h = 80  # four 40 m quarters: smooth meadow, forest, deep shadow, the same shadow on bare rock
+        def px(i, j):
+            if j < 40: return (70, 110, 50) if i < 40 else ((20, 45, 15) if (i // 2 + j // 2) % 2 else (80, 100, 40))
+            return (15, 20, 35)
+        rgb = bytes(v for j in range(h) for i in range(w) for v in px(i, j))
+        wood = bg.woodland(rgb, w, bytes(int(I >= 20 and J >= 20) for J in range(40) for I in range(40)))
+        self.assertEqual([wood[J * 40 + I] for I, J in ((10, 10), (30, 10), (10, 30), (30, 30))], [0, 1, 1, 0])
+
+    def test_bare_ground(self):
+        n, at = 40, lambda i, j: j * 40 + i
+        slope = [0.5 * (k % n) for k in range(n * n)]
+        def run(bump, **kw):
+            hs = list(slope)
+            for k in bump: hs[k] += 9
+            args = {'rocks': set(), 'stone': set(), 'town': set(), 'share': [0] * n * n, **kw}
+            return bg.bare_ground(hs, n, *(args[a] for a in ('rocks', 'stone', 'town', 'share')))
+        tree = [at(20 + a, 20 + b) for a in (0, 1) for b in (0, 1)]
+        self.assertAlmostEqual(run(tree)[tree[0]], slope[tree[0]], delta=1.5)          # a missed tree goes
+        self.assertEqual(run(tree, rocks=set(tree))[tree[0]], slope[tree[0]] + 9)      # a mapped rock stays
+        roof = [at(15 + a, 20 + b) for a in range(12) for b in range(5)]
+        self.assertGreater(run(roof)[at(20, 22)], slope[at(20, 22)] + 7)               # a long bank stays, but not in town
+        self.assertAlmostEqual(run(roof, town=set(range(n * n)))[at(20, 22)], slope[at(20, 22)], delta=3)
+        self.assertAlmostEqual(run([], share=[1] * n * n)[at(20, 20)], slope[at(20, 20)] - bg.CANOPY_H, delta=0.01)
+
+    def test_hidden_rock(self):
+        dsm = [0.0] * (bg.W * bg.H)
+        bg.uncover(dsm, 0, 0)
+        near = lambda x, y: next(dsm[o] for o in bg.cells([x, y, x + 2, y, x + 2, y + 2, x, y + 2], 0, 0))
+        self.assertGreater(near(450, 787) - near(472, 774), 20)  # the old monastery's rock stands over the nuns' building
+        self.assertEqual(near(400, 787), 0)                      # nothing else moves
+        self.assertEqual(near(280, 1175), 0)                     # Varlaam's outlines reach past the cliff: they only lower
+        dsm = [600.0] * (bg.W * bg.H)
+        bg.uncover(dsm, 0, 0)
+        self.assertGreater(near(280, 1175) - near(280, 1148), 8)  # its garden lies below the summit
+        self.assertGreater(near(-166, 1033) - near(-147, 1046), 10)  # St Nicholas hangs down the east side of its rock
+        self.assertGreater(near(785, -165) - near(812, -132), 5)  # Holy Trinity's arcade opens a storey below its church
+        self.assertGreater(near(1022, -589) - near(1050, -570), 5)  # St Stephen's gate is a storey and a half below its court
+        self.assertGreater(near(-20, 1318) - near(24, 1338), 25)  # Great Meteoron's net tower stands on the cliff far below its church
 
 
 if __name__ == "__main__":

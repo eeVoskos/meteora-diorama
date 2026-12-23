@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { churchPlan, churchIds } from '../src/rules.js';
+import { churchLights, churchPlan, churchIds, lampSpots } from '../src/rules.js';
+import { LANDMARKS, landmarkSkipIds } from '../src/landmarks/registry.js';
 
 // L × W rectangle centred on (cx, cy), long side turned `a` radians from east.
 const rect = (L, W, a = 0, cx = 100, cy = 50) => {
@@ -79,4 +80,21 @@ test('Οσίων Μετεωριτών Πατέρων has its apse within 25° of
   const pl = churchPlan(osm.buildings.find((b) => b.id === 379736575));
   const dir = pl.angle + (pl.east < 0 ? Math.PI : 0);
   assert.ok(Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))) <= (25 * Math.PI) / 180, `apse at ${(dir * 180) / Math.PI}°`);
+});
+
+test('churches near a street lamp are lit, remote ones stay dark', () => {
+  const far = { ...rect(20, 10, 0, 500), id: 2 }, osm = { buildings: [{ ...rect(20, 10), id: 1 }, far] };
+  const { lit, pools } = churchLights(osm, new Set([1, 2]), [100, 80]);
+  assert.deepEqual([...lit], [1]);
+  assert.equal(pools.length, 8); // four [x, y], one per side
+  for (let i = 0; i < 8; i += 2) assert.ok([5, 10].some((d) => Math.abs(Math.hypot(pools[i] - 100, pools[i + 1] - 50) - d) < 1e-6));
+});
+
+test('the real map: the modelled churches and most town ones are lit, but not all', () => {
+  const osm = JSON.parse(readFileSync(new URL('../data/osm.json', import.meta.url)));
+  const modelled = LANDMARKS.filter((l) => l.church).map((l) => l.id), ids = new Set([...churchIds(osm, landmarkSkipIds(osm)), ...modelled]);
+  const { lit } = churchLights(osm, ids, lampSpots(osm));
+  assert.equal(modelled.length, 3);
+  for (const id of modelled) assert.ok(lit.has(id), String(id));
+  assert.ok(lit.size > 10 && lit.size < ids.size, `${lit.size} of ${ids.size}`);
 });

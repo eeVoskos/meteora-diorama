@@ -40,6 +40,7 @@ Looking at a change in a browser:
 - `setView` takes a registered name only. For an arbitrary spot, register one first:
   `(await import('/src/scene.js')).registerView('tmp', { x, y, zoom, azimuth, elevation })`.
 - Browsers cache the modules hard. After editing, reload with the cache bypassed.
+- Served from `localhost` or `127.0.0.1` the page shows a frame rate counter at the top right (`showFps` in `main.js`).
 - To time a frame: call `__diorama.render()` followed by `gl.readPixels(0, 0, 1, 1, …)` to force the GPU to
   finish, and take the best of several runs. `gl.finish()` alone gives meaningless numbers, and the first view
   after a load includes warm-up.
@@ -51,8 +52,8 @@ y −1980…1836 (`tools/geo.py` and `BLOCK` in `src/geom.js` must agree). three
 Landmark modules work in their own frame: `u` east, `v` north from the site's centroid.
 
 **Data.** `src/data.js` loads `data/osm.json` (map), `data/pois.json` (place descriptions) and `private/` (measured: `heights.json` + `heights.bin`
-4 m terrain grid, `google.json` building heights, extra buildings and trees, `ground.bin` ground classes on a
-2 m grid). All of them are required.
+4 m terrain grid, `rocks.bin` 1 m detail on the rocks, `google.json` building heights, extra buildings and rocks,
+trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of them are required.
 
 **Modules** (`src/`):
 
@@ -60,22 +61,29 @@ Landmark modules work in their own frame: `u` east, `v` north from the site's ce
 |---|---|
 | `main.js` | Wires everything together in order; the only place that touches the DOM besides `labels.js`, `controls.js`, `life.js` |
 | `scene.js` | Renderer, the two cameras, orbit controls, named views, the draw loop |
-| `terrain.js`, `ground.js` | Terrain mesh and rock shader; the painted ground texture |
+| `terrain.js`, `ground.js` | Terrain meshes (4 m block, 1 m rocks) and rock shader; the painted ground texture |
+| `openness.js` | How much sky each spot sees, drawn once on the GPU at load; the terrain shader dims the sky's light with it |
 | `heightfield.js` | `hf.at(x, y)`: terrain height anywhere |
-| `rules.js` | Pure rules: town zones, storeys, roof kinds, church plans |
-| `buildings.js`, `churches.js`, `yards.js`, `fountain.js` | Generic buildings, parish churches, yard walls, the town fountain |
+| `rules.js` | Pure rules: town zones, storeys, roof kinds, church plans, where street lamps stand, which churches are floodlit, which walls get doors, shops and balconies |
+| `night.js` | The `night` uniform (1 at night) that lit materials read, the floodlights of monasteries and churches (`floodlit`; the monasteries' spill on the rock is in `terrain.js`), and the lamp posts; the light of lamps and churches on the ground is painted by `ground.js` |
+| `buildings.js`, `churches.js`, `yards.js`, `fountain.js` | Generic buildings (the wall shader draws windows, shutters, doors and shopfronts), parish churches, yard walls, the town fountain |
+| `facades.js` | Balconies, awnings, chimneys, solar heaters and stairheads of the generic buildings, merged into two meshes |
 | `landmarks/` | `registry.js` (metadata), `kit.js` (shared parts and materials), `index.js` (placement), one module per landmark |
-| `trees.js` | Instanced trees in 800 m tiles, two detail levels, wind sway in the vertex shader |
+| `trees.js` | Instanced trees in 300 m tiles, three detail levels picked per tile, wind sway in the vertex shader |
+| `river.js` | The water strip on the river's measured course; its ripples move only while the Nature layer is on |
 | `labels.js`, `overlap.js`, `controls.js` | HTML labels and pins, overlap culling, the control bar |
 | `pois.js`, `card.js` | Joins the map's places with `data/pois.json`; the info card a pin opens |
-| `life.js`, `lifeplan.js`, `traffic.js` | The Nature layer: clouds, birds, cars and walkers on the road graph |
+| `life.js`, `lifeplan.js`, `traffic.js` | The Nature layer: clouds, birds, cars (with lights at night) and walkers on the road graph |
 | `geom.js`, `palette.js` | Geometry helpers and seeded random; every colour |
 
 **Drawing.** `scene.js` draws on demand. `view.animate(f)` registers a per-frame callback and makes the scene
 redraw continuously until it is removed (only the Nature layer does this). `view.onBeforeRender(f)` calls
-`f(metresPerPixel)` before each frame; trees use it to pick their detail level and sway. The shadow map is static:
+`f(metresPerPixel, metresPerPixelAt)` before each frame (the second gives the value at a point); trees use them to sway
+and to pick each tile's detail level. The shadow map is static:
 after adding or moving anything that casts a shadow, call `view.updateShadows()`. `view.setTime(key)` sets the
-sun, the fill light, the sky and the haze from the `TIMES` table in `scene.js` and redraws the shadows.
+sun, the fill light, the glow, the sky, the haze and the valley mist from the `TIMES` table in `scene.js` and redraws
+the shadows. `scene.js` replaces three.js's fog and custom tone mapping shader chunks for every material; check them
+when three.js is upgraded, as well as the `onBeforeCompile` hooks in `terrain.js`, `trees.js`, `river.js`, `buildings.js` and `life.js`.
 
 ## Conventions
 
@@ -97,7 +105,8 @@ sun, the fill light, the sky and the haze from the `TIMES` table in `scene.js` a
   frame. Use only the materials in `kit.mats`. Check the facts in `docs/reference/visual-reference.md`.
 - **Add or edit a place.** Edit `data/pois.json`: `id` (also its `?view=` name), `k` (`town`, `monastery` or
   `landmark`), `x`/`y` in local metres, names, `kind` and `text` in both languages. Give it `osm` (the place's
-  OpenStreetMap id in `data/osm.json`) to describe a place the map already names instead of adding a pin.
+  OpenStreetMap id in `data/osm.json`) to describe a place the map already names instead of adding a pin;
+  `pin: [x, y]` then moves its pin off the map's point.
   `tests/pois.test.js` checks the file.
 - **Add a time of day.** Add a row to `TIMES` in `scene.js` and an option to the switch in `main.js`.
 - **Add a named view.** `registerView(key, { x, y, zoom, azimuth, elevation })` in `main.js`.
@@ -105,7 +114,8 @@ sun, the fill light, the sky and the haze from the `TIMES` table in `scene.js` a
 - **Add to the Nature layer.** Put the motion maths in `lifeplan.js` or `traffic.js` with a test, and the meshes
   in `life.js`. Everything there must be removable when the layer is switched off.
 - **Change what is measured.** Edit `tools/build_google.py`, cover it in `tools/test_tools.py`, re-run it to
-  rewrite `private/`, and keep `src/data.js` in step with the file formats.
+  rewrite `private/`, and keep `src/data.js` in step with the file formats. Where a roof hides the ground the
+  imagery cannot show it: `HIDDEN` holds the ground under Roussanou, Varlaam, St Nicholas, Holy Trinity, St Stephen and Great Meteoron, set by hand together with their models.
 - **Grow the area.** Change the block in `tools/geo.py` and `src/geom.js` together, extend the map snapshot,
   fetch the extra Google tiles, then rebuild `data/osm.json` and `private/`.
 
@@ -123,14 +133,28 @@ Do not bring these back without a new idea behind them:
 
 ## Performance notes
 
-On an Apple M3 Max laptop at 2560 × 1600 a frame of the whole model takes about 5 ms: roughly 2.4 M triangles, of
-which 2 M are terrain. Trees are the next cost; they are culled per tile and swap to a 14-triangle shape when a
-screen pixel covers more than 1.2 m of ground. Phones have not been measured.
+On an Apple M3 Max laptop at 2560 × 1600 a frame takes 6 to 17 ms depending on the view: 7 to 8 M triangles, of
+which 1.8 M are the 4 m terrain and 3.2 M the 1 m rocks. Trees are the next cost; about 170,000, culled per tile, with a
+26-triangle shape where a screen pixel covers more than 0.4 m and a 14-triangle one from 1.2 m. Phones have not been measured.
+
+The number of pixels matters most. A scaled 4K display asks for 6720 × 3780, where a frame took 30 to 40 ms zoomed out, so
+`resize()` in `scene.js` draws at most 3840 × 2160 pixels (17 to 25 ms). Measure with a real device pixel ratio of 2: setting only the
+canvas size gives times that are far too good.
+
+Zoomed out halfway (1 to 3 km of ground), the noise in the rock shader (`ROCK_GLSL` in `terrain.js`) costs the most, more than all the
+trees: 1 m triangles smaller than a pixel make the graphics card shade each pixel several times. Every part of it therefore sits
+behind a test for where it shows; do the same for anything added there. Drawing half the trees would save only 1 to 2 ms.
+The noise reads its random numbers from a small texture (`noiseTable` in `geom.js`) instead of computing them, and the ground is drawn
+after everything else solid (`renderOrder`), so what trees and buildings hide is never shaded. When timing a changed material, keep the
+drawing order equal: three.js sorts by material id, so a cloned material is drawn later, which alone saves up to 3 ms.
+Building the model blocks the page for about 1.5 s. The loading scene (`#loader` in `index.html`) keeps moving through it only because
+it animates nothing but `transform` and `opacity` on whole HTML elements, and because `main.js` waits for it to start first.
+Before timing, check that nothing else keeps the graphics card busy: a game in the background made frames three to four times slower.
 
 ## Known gaps
 
 - Not tested on touch devices, Safari or Firefox.
 - The swap between tree shapes can be visible while zooming; tree shadows do not follow the sway.
 - The Greek/English switch changes labels, cards and controls, not the title on the page or the info panel.
-- "Go there" jumps; there is no camera flight. At night nothing is lit from inside.
+- "Go there" jumps; there is no camera flight.
 - A clone cannot show the model without a Google key (see README).

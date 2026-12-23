@@ -1,10 +1,13 @@
-// Nature layer: drifting clouds, wheeling birds, cars, walkers and swaying trees, behind a "Nature" toggle in the control bar.
+// Nature layer: drifting clouds, wheeling birds, cars, walkers, swaying trees and the flowing river, behind a "Nature" toggle in the control bar.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBirds, birdAt, clearance, makeClouds, cloudAt } from './lifeplan.js';
 import { makeTraffic, stepAgent } from './traffic.js';
 import { toggle } from './controls.js';
 import { treeWind } from './trees.js';
+import { riverFlow } from './river.js';
+import { night } from './night.js';
+import { P } from './palette.js';
 
 // Wingspans in metres: real ones (1–2 m) vanish from the diorama view, so these read as specks from above
 // and as large birds, not monsters, from the ground.
@@ -18,8 +21,15 @@ const SKIN = '#c99a78';
 
 export function createLife({ view, hf, ui, osm }) {
   let layer = null, stop = null, t = 0;
-  view.onBeforeRender((mpp) => treeWind(t, stop ? mpp : Infinity)); // trees sway only while the layer is on and zoomed in
-  ui.append(toggle({ en: 'Nature', el: 'Φύση' }, (on) => {
+  view.onBeforeRender((mpp) => {
+    treeWind(t, stop ? mpp : Infinity); // trees sway only while the layer is on and zoomed in
+    riverFlow(t);
+  });
+  const on = !matchMedia('(prefers-reduced-motion: reduce)').matches; // starts on, except for people who ask for less motion
+  ui.append(toggle({ en: 'Nature', el: 'Φύση' }, show, { id: 'nature-toggle', on }));
+  if (on) show(true);
+
+  function show(on) {
     if (on) {
       layer ??= build(hf, osm); // built on first use, kept for the next toggle
       view.scene.add(layer.group);
@@ -29,19 +39,64 @@ export function createLife({ view, hf, ui, osm }) {
       view.scene.remove(layer.group);
       view.render();
     }
-  }, { id: 'nature-toggle' }));
+  }
+}
+
+// Fades each cloud puff out towards its outline, so the puffs melt into one another and into the sky; noise frays the edges.
+function softRim(sh) {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 rim;\nvarying vec3 vRim, vAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = normalMatrix * rim;\nvAt = position;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+varying vec3 vRim, vAt;
+float cHash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float cNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0, 1);
+  return mix(mix(mix(cHash(i), cHash(i + o.yxx), f.x), mix(cHash(i + o.xyx), cHash(i + o.yyx), f.x), f.y),
+    mix(mix(cHash(i + o.xxy), cHash(i + o.yxy), f.x), mix(cHash(i + o.xyy), cHash(i + 1.0), f.x), f.y), f.z);
+}`)
+    .replace('#include <map_fragment>', `
+      float facing = dot(normalize(vRim), isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition));
+      float fray = 0.65 * cNoise(vAt / 22.0) + 0.35 * cNoise(vAt / 8.0);
+      diffuseColor.a *= smoothstep(0.1, 1.0, facing + 0.7 * (fray - 0.5));`);
+}
+
+// A car's lamps and the light it throws on the road, in the car model's frame. Drawn additively, so the alpha of a corner is its brightness.
+function carLights() {
+  const lit = (g, hex, alpha) => {
+    const c = new THREE.Color(hex), p = g.attributes.position, a = [];
+    for (let i = 0; i < p.count; i++) a.push(c.r, c.g, c.b, alpha(i));
+    return g.setAttribute('color', new THREE.Float32BufferAttribute(a, 4));
+  };
+  const lamp = (x, z, hex) => lit(new THREE.BoxGeometry(0.12, 0.24, 0.4).translate(x, 0.6, z).toNonIndexed(), hex, () => 1);
+  const L = 14, beam = new THREE.PlaneGeometry(1, 2, 7, 6).rotateX(-Math.PI / 2).translate(0.5, 0, 0).toNonIndexed(), p = beam.attributes.position, k = [];
+  for (let i = 0; i < p.count; i++) {
+    const f = p.getX(i), s = p.getZ(i); // f: 0 at the nose to 1 at the far end, s: −1 to 1 across
+    k.push(0.6 * Math.min(1, 0.4 + 4 * f) * (1 - f) ** 1.5 * (1 - s * s));
+    p.setXYZ(i, 2.1 + L * f, 0.25, s * (1 + 2.6 * f)); // a little above the road, or bumps would swallow it
+  }
+  return mergeGeometries([lit(beam, P.headLight, (i) => k[i]), ...[-0.62, 0.62].flatMap((z) => [lamp(2.12, z, P.headLight), lamp(-2.12, z, P.tailLight)])]);
 }
 
 function build(hf, osm) {
   const group = new THREE.Group();
   group.name = 'nature';
 
-  // Clouds: one merged mesh of flattened icosahedra per clump, each with its own material so it can fade at the edges.
+  // Clouds: one merged mesh of round puffs per clump, each with its own material so it can fade at the block's edges.
   const clouds = makeClouds(hf).map((c) => {
-    const geo = mergeGeometries(c.blobs.map(([dx, dy, dz, r]) =>
-      new THREE.IcosahedronGeometry(r, 1).scale(1, 0.55, 0.85).translate(dx, dz, -dy)));
+    const geo = mergeGeometries(c.blobs.map(([dx, dy, dz, r]) => new THREE.IcosahedronGeometry(r, 4).scale(1, 0.75, 0.9).translate(dx, dz, -dy)));
+    const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3(), whole = new THREE.Vector3();
+    geo.setAttribute('rim', n.clone()); // the puff's own normal: where it turns away from the eye, the puff thins out
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < 0) p.setY(i, p.getY(i) * 0.4); // flat underneath
+      whole.set(p.getX(i) * 0.6, p.getY(i) * 2 + c.size * 0.1, p.getZ(i)).normalize();
+      v.fromBufferAttribute(n, i).lerp(whole, 0.6).normalize(); // shaded mostly as one body, not as separate balls
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
     // Self-lit a little so the shaded undersides read grey-white, not dark; fog off so the far camera keeps them white.
-    const mat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#9aa4ae', flatShading: true, transparent: true, opacity: CLOUD_OPACITY, fog: false });
+    const mat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#9aa4ae', transparent: true, opacity: CLOUD_OPACITY, depthWrite: false, fog: false });
+    mat.onBeforeCompile = softRim;
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = mesh.receiveShadow = false;
     group.add(mesh);
@@ -88,12 +143,18 @@ function build(hf, osm) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
+  const lights = new THREE.InstancedMesh(carLights().scale(CAR_SCALE, CAR_SCALE, CAR_SCALE),
+    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), cars.length);
+  lights.instanceMatrix = carMesh.instanceMatrix; // they move with the cars
+  lights.frustumCulled = false;
+  group.add(lights);
   window.__life = traffic; // debug handle: agents' x, y are local metres
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(1, 0, 0), SIDE = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1);
   const HALF = 1.8 * CAR_SCALE; // m from a car's centre to its nose
   function update(t, dt = 0) {
+    lights.visible = night.value > 0;
     cars.forEach((c, i) => {
       stepAgent(carGraph, c, dt);
       const cx = Math.cos(c.h) * HALF, cy = Math.sin(c.h) * HALF;
@@ -117,6 +178,8 @@ function build(hf, osm) {
       const p = cloudAt(c, t, hf);
       mesh.position.set(p.x, c.z, -p.y);
       mesh.material.opacity = CLOUD_OPACITY * p.fade;
+      mesh.material.emissiveIntensity = 1 - 0.85 * night.value; // moonlit, not glowing
+      mesh.material.color.setScalar(1 - 0.5 * night.value);
       mesh.visible = p.fade > 0;
     }
     birds.forEach((b, i) => {

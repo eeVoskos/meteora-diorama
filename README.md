@@ -14,8 +14,8 @@ library.
 
 ## What is in it
 
-- A 4.2 × 3.8 km block of real terrain on a 4 m grid, with the rock pillars at their true shapes and heights.
-- About 3,100 buildings with measured wall heights and roof kinds, and about 14,000 trees at measured positions.
+- A 4.2 × 3.8 km block of real terrain on a 4 m grid, 1 m on the rock pillars, at their true shapes and heights.
+- About 3,100 buildings with measured wall heights and roof kinds, and about 170,000 trees where the imagery shows trees and woods.
 - Twelve hand-built landmarks: the six monasteries, three churches, the town hall, the railway station and the
   museum.
 - Roads, paths, squares, fields and ground cover painted on the terrain.
@@ -23,7 +23,8 @@ library.
   interest and rocks. A pin opens a card with a short description, the place's height and a button that takes you
   there.
 - Four times of day (dawn, day, dusk, night), each with its own sun position, light and shadows.
-- An isometric and a 3D camera, and a "Nature" layer with clouds, birds, cars, walkers and swaying trees.
+- An isometric and a 3D camera, and a "Nature" layer with clouds, birds, cars, walkers, swaying trees and a
+  flowing river.
 
 ## Before you start: the measured data is not in the repository
 
@@ -86,7 +87,7 @@ interruption.
 python3 -I tools/build_google.py
 ```
 
-Stitches the tiles and writes `private/` (about 6 MB): the terrain, the height and roof of each building,
+Stitches the tiles and writes `private/` (about 10 MB): the terrain, the finer rocks, the height and roof of each building,
 buildings the map lacks, trees and ground cover.
 
 ### 4. Run it
@@ -101,9 +102,10 @@ Then open <http://localhost:8137>. Any static web server works in place of the P
 ## Using the page
 
 - Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.
-- Click or tap a pin to open the card for that place. "Go there" moves the camera to it.
-- The bar at the bottom switches between the isometric and the 3D camera, turns pins and labels off and on (with
-  a filter per kind), switches between English and Greek, turns the Nature layer on, and sets the time of day.
+- Turn on "Labels", then click or tap a pin to open the card for that place. "Go there" moves the camera to it.
+- The bar at the bottom switches between the isometric and the 3D camera, turns pins and labels on (with a
+  filter per kind), switches between English and Greek, turns the Nature layer off, and sets the time of day. Nature
+  starts on, unless your system asks for reduced motion.
 - The "i" button at the top right shows the data credits.
 - `?view=<name>` opens on a named view: `home`, `town`, `rocks`, `church`, `waterfall`, a landmark
   (`great-meteoron`, `varlaam`, `roussanou`, `st-nicholas`, `holy-trinity`, `st-stephen`, `dormition`,
@@ -122,17 +124,35 @@ Google Solar API ──► cache/google/*.tif ──► tools/google_grid.py ─
 - **Coordinates.** Everything is in local metres from an origin at 39.7145° N, 21.6265° E: `x` east, `y` north.
   The block spans x −1840…2400 and y −1980…1836 (`tools/geo.py` and `BLOCK` in `src/geom.js`, which must
   agree). In three.js, X = x, Y = height, Z = −y.
-- **Terrain.** `private/heights.bin` is a grid of heights; `src/terrain.js` turns it into one mesh. The ground
+- **Terrain.** `private/heights.bin` is a 4 m grid of heights and `private/rocks.bin` adds what that grid misses on
+  the rocks, at 1 m; `src/terrain.js` turns them into one mesh each. The ground
   colours are painted on a canvas (`src/ground.js`) from the map's land cover, the measured ground classes and
-  the roads, and used as the terrain's texture. Rock faces are textured in the shader.
+  the roads, and used as the terrain's texture. The shader draws what the measurements
+  cannot show on the rock faces: ledges, streaks and hollows. These are invented, not surveyed. The top of
+  the rock at Roussanou, Varlaam, St Nicholas, Holy Trinity, St Stephen and Great Meteoron lies under their roofs, so its height is estimated (`HIDDEN` in
+  `tools/build_google.py`).
+- **Trees.** In the open, each tree stands where the imagery shows a crown. In closed woods single crowns cannot be told
+  apart, so `tools/build_google.py` finds the woods by colour and texture and plants one tree every 8 m or so; the
+  ground there is the measured treetops lowered by the usual 4 m.
+- **River.** The Pinios, in the south-west corner, follows the channel seen in the imagery (`tools/build_google.py`), not
+  the map's line, which is up to 100 m off. `src/river.js` lays a strip of water on it.
+- **Night.** Windows light up, street lamps come on along the paved streets of the settlements, and the six monasteries are
+  floodlit (`glow` in `src/landmarks/registry.js`), as are the churches near a street lamp (`churchLights` in
+  `src/rules.js`). With "Nature" on, the cars have their lights on (`src/life.js`). Which windows are lit, where
+  the lamps stand and how the floodlights fall is invented (`src/buildings.js`, `lampSpots` in `src/rules.js`,
+  `src/night.js`), and the same on every load.
 - **Buildings.** Footprints come from the map. `src/rules.js` decides storeys and roof kind from the measured
   values, or from simple rules where there is no measurement. `src/buildings.js` extrudes them.
+- **House fronts.** Windows, shutters, doors, shops, balconies, awnings, chimneys and solar water heaters are invented, not
+  surveyed, and the same on every load. `openWalls` and `planFronts` in `src/rules.js` pick the walls with open air or a
+  street in front; the wall shader in `src/buildings.js` draws what is flat and `src/facades.js` models what sticks out.
 - **Places.** `data/pois.json` gives a kind and a short text to places the map already names, and adds others
   as new pins (`src/pois.js`). `src/labels.js` draws the pins and labels; `src/card.js` the card.
 - **Landmarks.** Each one is a small hand-written module in `src/landmarks/` that builds its model from shared
   parts (`kit.js`) on the outline the map gives it.
 - **Drawing.** The scene is drawn only when something changes; it redraws every frame only while the Nature
-  layer is on. The shadow map is drawn once per time of day.
+  layer is on. The shadow map is drawn once per time of day. How much sky each spot sees is worked out once at
+  load (`src/openness.js`) and darkens the clefts and the feet of the pillars.
 
 ## Project layout
 
@@ -214,14 +234,13 @@ The code is written for this one block of Greece, and moving it elsewhere is rea
 
 None of these is built. They are here so nobody has to rediscover them.
 
-- **Phones and other browsers.** The page has only been used in Chrome on a laptop. It draws about 2.4 million
+- **Phones and other browsers.** The page has only been used in Chrome on a laptop. It draws 7 to 8 million
   triangles, which may be too much for a phone; Safari and Firefox are untested.
 - **Shareable views.** Put the camera position in the address, so a link opens on exactly what you see.
 - **A smooth flight** to a place when you press "Go there", in place of the jump.
 - **A guided tour:** a camera path through the six monasteries with their cards.
 - **Live weather.** Drive the wind, the clouds and the time of day from the current weather and sun position in
   Kalampaka, using a free weather API.
-- **Lit windows at night.**
 - **A list of places** to browse and search, next to the pins.
 - **Running without a Google key.** The open [2016 Meteora scan](https://zenodo.org/records/10379319) (CC BY 4.0)
   could give the rocks' shapes, so that a clone works out of the box.

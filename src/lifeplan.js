@@ -81,16 +81,23 @@ export function birdAt(b, t, ground) {
 }
 
 export const WIND = { x: 4, y: -2.5 }; // m/s, one shared wind from the north-west
-const FADE = 350;                       // m over which a cloud fades in or out at the block edge
+const FADE = 350;                       // m over which a cloud fades in or out at the block edge and around the town
+export const CLEAR = { x0: -952, x1: 1245, y0: -1839, y1: -257 }; // Kalampaka: no clouds here, they would hide the town
 
+const PUFFS = 11; // small puffs on each big one, so the outline billows
 // 8 clumps, 150–400 m across, 850–1100 m up. blobs: [dx, dy, dz, radius] in metres around the clump centre.
 export function makeClouds(hf, seed = 1977) {
-  const rng = mulberry32(seed), w = (hf.nx - 1) * hf.step, h = (hf.ny - 1) * hf.step, clouds = [];
+  const rng = mulberry32(seed), rng2 = mulberry32(seed + 1), w = (hf.nx - 1) * hf.step, h = (hf.ny - 1) * hf.step, clouds = [];
   for (let i = 0; i < 8; i++) {
     const size = 150 + rng() * 250, n = 4 + Math.floor(rng() * 2), blobs = [];
     for (let k = 0; k < n; k++) {
       const r = size * (0.18 + 0.1 * rng());
-      blobs.push([(rng() - 0.5) * (size - 2 * r), (rng() - 0.5) * (size - 2 * r) * 0.6, rng() * r * 0.4, r]);
+      const big = [(rng() - 0.5) * (size - 2 * r), (rng() - 0.5) * (size - 2 * r) * 0.6, rng() * r * 0.4, r];
+      blobs.push(big);
+      for (let j = 0; j < PUFFS; j++) { // spread evenly round the big one, on its sides and top
+        const a = j * 2.4, up = (j + 0.5) / PUFFS, out = Math.sqrt(1 - up * up) * r * 0.85, s = r * (0.3 + 0.25 * rng2());
+        blobs.push([big[0] + Math.cos(a) * out, big[1] + Math.sin(a) * out * 0.85, big[2] + up * r * 0.5, s]);
+      }
     }
     // Spread along x in even slots so they never bunch up.
     clouds.push({ x: hf.x0 + w * (i + rng() * 0.6) / 8, y: hf.y0 + h * rng(), z: 850 + rng() * 250, size, blobs });
@@ -98,10 +105,11 @@ export function makeClouds(hf, seed = 1977) {
   return clouds;
 }
 
-// Cloud centre at time t (wrapped inside the block) and its opacity factor 0..1, fading near the edges.
+// Cloud centre at time t (wrapped inside the block) and its opacity factor 0..1, fading near the edges and before it reaches the town.
 export function cloudAt(c, t, hf) {
   const x1 = hf.x0 + (hf.nx - 1) * hf.step, y1 = hf.y0 + (hf.ny - 1) * hf.step;
   const x = wrap(c.x + WIND.x * t, hf.x0, x1), y = wrap(c.y + WIND.y * t, hf.y0, y1);
   const edge = Math.min(x - hf.x0, x1 - x, y - hf.y0, y1 - y);
-  return { x, y, fade: Math.min(1, Math.max(0, edge / FADE)) };
+  const town = Math.hypot(Math.max(CLEAR.x0 - x, 0, x - CLEAR.x1), Math.max(CLEAR.y0 - y, 0, y - CLEAR.y1)) - c.size / 2;
+  return { x, y, fade: Math.min(1, Math.max(0, Math.min(edge, town) / FADE)) };
 }

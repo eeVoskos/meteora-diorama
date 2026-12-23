@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { LANDMARKS, landmarkSkipIds } from '../src/landmarks/registry.js';
+import { centroid } from '../src/geom.js';
+import { LANDMARKS, landmarkRing, landmarkSkipIds } from '../src/landmarks/registry.js';
 
 const osm = JSON.parse(fs.readFileSync(new URL('../data/osm.json', import.meta.url)));
 const WAYS = [534903882, 634421149, 433488106, 379737941, 379736577, 379736573, 609218810, 585513480, 415534160, 302995899];
@@ -21,6 +22,16 @@ test('every landmark has English and Greek names', () => {
   for (const l of LANDMARKS) {
     assert.ok(typeof l.en === 'string' && l.en.length, l.key);
     assert.ok(typeof l.el === 'string' && l.el.length, l.key);
+  }
+});
+
+test('the six monasteries are floodlit, each light on its own rock', () => {
+  const lit = LANDMARKS.filter((l) => l.glow);
+  assert.deepEqual(lit.map((l) => l.key), ['great-meteoron', 'varlaam', 'roussanou', 'st-nicholas', 'holy-trinity', 'st-stephen']);
+  for (const { key, glow: [x, y, r], ...l } of lit) {
+    const [cx, cy] = centroid(landmarkRing(l, osm).ring);
+    assert.ok(r > 20 && r < 100, key);
+    assert.ok(Math.hypot(x - cx, y - cy) < 1.3 * r, `${key} ${Math.hypot(x - cx, y - cy)}`); // Great Meteoron's outline takes in its whole plateau
   }
 });
 

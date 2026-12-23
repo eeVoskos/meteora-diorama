@@ -51,7 +51,22 @@ export const P = {
   pool: '#8FBDE6',        // pool blue: sky
   garden: '#6FA03A',      // garden green: fresh plane canopy
   fountain: '#43BFC0',    // turquoise-painted fountain basin (from photos of the town-hall square)
-  foam: '#EAF6F5',        // falling water
+  lamp: '#FFC98A',        // street lamps and lit windows: warm white
+  windowCool: '#D6E4FF',  // the odd window with a cooler light
+  lampPost: '#23262E',
+  headLight: '#FFF3DC',   // cars at night: whiter than the street lamps
+  tailLight: '#FF3A24',
+  // House fronts: the sheet names cream walls, black wrought-iron railings and awnings; the rest is everyday Greek joinery.
+  glass: '#3E4A55',
+  frame: '#F2EEE4',
+  shutters: ['#6B4A32', '#4C6650', '#5C7488'], // timber, green, grey-blue
+  door: '#5A3F2B',
+  awnings: ['#7A2E2A', '#2F4F46', '#34466B', '#D9CDB0'],
+  railing: '#23262E',
+  solarPanel: '#26334A',
+  solarTank: '#E3E5E6',
+  foam: '#EAF6F5',        // falling water, ripples on the river
+  river: '#7CC3E6',       // light blue, clearer than the real river's grey-brown, so it reads as water from afar
   // Squares and paved streets use `pavers`, unpaved roads `dirt`; markings and tombs take wall white.
   // Skirt bands, top to bottom: dirt, ploughed earth, rock shade.
   strata: ['#B49A72', '#9B7B55', '#5B5A58'],

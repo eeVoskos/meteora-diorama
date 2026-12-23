@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { P } from './palette.js';
+import { night } from './night.js';
 
 const BASE = 1000;       // frustum height in metres at camera.zoom = 1, so zoom = BASE / visible extent
 const DIST = 8000;       // camera distance from its target (orthographic, so only clipping and fog care)
@@ -9,15 +10,43 @@ const FLOOR = 6;         // m the 3D camera keeps above the ground
 const FOV = 40;          // vertical field of view of the perspective ("3D") camera, degrees
 const deg = THREE.MathUtils.degToRad;
 
-// Times of day: where the sun (or moon) stands, its light, the sky's fill light [sky, ground, strength], the sky
-// from top to horizon, and the haze colour. Azimuth is a compass bearing, elevation degrees above the horizon.
+// Times of day: where the sun (or moon) stands, its light, the sky's fill light [sky, ground, strength], the
+// glow on the sun's side [colour, strength], the sky from top to horizon, the haze colour and the valley mist
+// (0–1). Azimuth is a compass bearing, elevation degrees above the horizon.
 const TIMES = {
-  dawn: { az: 82, el: 17, sun: ['#FFD0A6', 2.9], fill: ['#C2CCE6', '#9A8B70', 1.0], sky: ['#8AA6D8', '#F7D3B2'], fog: '#DCC9C4' },
-  day: { az: 135, el: 45, sun: ['#fff6e8', 2.6], fill: [P.sky, P.scrub, 1.1], sky: [P.sky, '#DCE9F3'], fog: null }, // fog: see createScene
-  dusk: { az: 278, el: 16, sun: ['#FFB07A', 3.1], fill: ['#C9BBDA', '#8E7862', 1.0], sky: ['#7A90CC', '#F5B488'], fog: '#D2B3AC' },
-  night: { az: 205, el: 48, sun: ['#A9BEF0', 0.85], fill: ['#3A4C80', '#1A2236', 0.75], sky: ['#0D1530', '#2B3B68'], fog: '#1C2748' },
+  dawn: { az: 82, el: 17, sun: ['#FFD0A6', 2.9], fill: ['#C2CCE6', '#9A8B70', 1.5], glow: ['#FFE9D8', 0.3], sky: ['#8AA6D8', '#F7D3B2'], fog: '#DCC9C4', mist: 0.2 },
+  day: { az: 135, el: 45, sun: ['#fff6e8', 2.6], fill: ['#A9CBE8', P.scrub, 1.1], glow: ['#FFFFFF', 0.15], sky: [P.sky, '#DCE9F3'], fog: null, mist: 0.08 }, // fog: see createScene
+  dusk: { az: 278, el: 16, sun: ['#FFB07A', 3.1], fill: ['#C9BBDA', '#8E7862', 1.3], glow: ['#FFE4D4', 0.3], sky: ['#7A90CC', '#F5B488'], fog: '#D2B3AC', mist: 0.15 },
+  night: { az: 205, el: 48, sun: ['#A9BEF0', 0.85], fill: ['#3A4C80', '#1A2236', 0.75], glow: ['#8FA0D0', 0.15], sky: ['#0D1530', '#2B3B68'], fog: '#1C2748', mist: 0.2 },
 };
 
+// Haze for every material: with distance behind the point looked at, and lying in the valley. The two numbers of
+// scene.fog reach the shaders as fogNear, the distance where the haze starts, and fogFar, the strength of the valley mist.
+const HAZE_DEPTH = 12000, MIST_TOP = 255, MIST_FADE = 60; // m; full mist up to MIST_TOP above the sea, thinning above it
+Object.assign(THREE.ShaderChunk, {
+  fog_pars_vertex: '#ifdef USE_FOG\nvarying vec2 vHaze;\n#endif',
+  fog_vertex: '#ifdef USE_FOG\nvHaze = vec2(-mvPosition.z, dot(viewMatrix[1].xyz, mvPosition.xyz - viewMatrix[3].xyz));\n#endif', // depth, height
+  fog_pars_fragment: '#ifdef USE_FOG\nuniform vec3 fogColor;\nuniform float fogNear, fogFar;\nvarying vec2 vHaze;\n#endif',
+  fog_fragment: `#ifdef USE_FOG
+    float haze = smoothstep(0.0, ${HAZE_DEPTH}.0, vHaze.x - fogNear);
+    float mist = fogFar * exp(-max(0.0, vHaze.y - ${MIST_TOP}.0) / ${MIST_FADE}.0);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - (1.0 - haze) * (1.0 - mist));
+  #endif`,
+});
+
+// Rolls off what is brighter than 0.7 instead of clipping it and leaves every other colour as the palette has it
+// (three.js's own curves shift the greens and turn shade blue).
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
+vec3 CustomToneMapping(vec3 color) {
+  float peak = max(color.r, max(color.g, color.b));
+  return peak < 0.7 ? color : color * (1.0 - 0.09 / (peak - 0.4)) / peak;
+}`);
+
+// Surfaces turned away from the sun get none of its light, so looking up its shadow there is wasted time.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap',
+  '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap');
+
+const MAX_PIXELS = 3840 * 2160; // drawn per frame: a scaled 4K display asks for three times what its panel can show
 const views = new Map(); // key -> { x, y, zoom, azimuth, elevation? }
 
 // Later tasks add named views. x, y local metres; zoom = visible vertical extent in metres;
@@ -36,23 +65,25 @@ export function createScene(canvas, hf) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.CustomToneMapping; // the curve above: highlights only
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // static scene: redraw the shadow map only on request (updateShadows)
 
   const scene = new THREE.Scene();
   const dayFog = new THREE.Color(P.sky).lerp(new THREE.Color('#ffffff'), 0.55);
-  scene.fog = new THREE.Fog(dayFog, DIST - 1500, DIST + 14000);
+  scene.fog = new THREE.Fog(dayFog); // its distances are set for each frame, in draw()
+  let mist = 0;
 
-  // Lights: a sun and a sky-coloured hemisphere fill; setTime() below places and colours them.
-  const fill = new THREE.HemisphereLight();
-  scene.add(fill);
+  // Lights: a sun, a sky-coloured hemisphere fill and a glow that makes the fill stronger on the sun's side of the sky,
+  // so faces in shadow still differ from one another; setTime() below places and colours them.
+  const fill = new THREE.HemisphereLight(), glow = new THREE.LightProbe();
+  scene.add(fill, glow);
   const sun = new THREE.DirectionalLight();
   sun.target.position.set(centre.x, midY, -centre.y);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   const radius = Math.hypot(half.x, half.y, hf.max - bottom);
-  Object.assign(sun.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: 4000 - radius, far: 4000 + radius });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
@@ -72,13 +103,18 @@ export function createScene(canvas, hf) {
   let cam = camera;
 
   const hooks = []; // called after every drawn frame (labels follow the camera)
-  const before = []; // called before every drawn frame with the ground size of one screen pixel, in metres
+  const before = []; // called before every drawn frame with the ground size of one screen pixel, in metres, and a function giving it at a point
   // Metres per pixel at the nearest ground in view: the orthographic extent, or for the 3D camera its distance
   // to the orbit point or its own height above the ground, whichever is smaller.
   const metresPerPixel = () => (cam === persp
     ? 2 * tanHalf * Math.min(cam.position.distanceTo(controls.target), Math.max(1, cam.position.y - hf.at(cam.position.x, -cam.position.z)))
     : BASE / camera.zoom) / (canvas.clientHeight || 1);
-  const draw = (mpp) => { for (const f of before) f(mpp); renderer.render(scene, cam); for (const f of hooks) f(); };
+  const draw = (mpp) => {
+    scene.fog.near = (cam === persp ? cam.position.distanceTo(controls.target) : DIST) - 1000;
+    scene.fog.far = mist * THREE.MathUtils.smoothstep(mpp * canvas.clientHeight, 200, 1800); // up close the air is clear
+    const at = (p) => (cam === persp ? 2 * tanHalf * cam.position.distanceTo(p) / (canvas.clientHeight || 1) : mpp);
+    for (const f of before) f(mpp, at); renderer.render(scene, cam); for (const f of hooks) f();
+  };
   const render = () => draw(metresPerPixel());
 
   // Per-frame callbacks f(dt seconds, t seconds). While at least one is registered the scene redraws every
@@ -92,7 +128,7 @@ export function createScene(canvas, hf) {
     requestAnimationFrame(() => { queued = false; render(); });
   };
   function tick(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.1, Math.max(0, now - last) / 1000); // the first frame can have begun before animate() was called
     last = now;
     for (const f of frames) f(dt, now / 1000);
     render();
@@ -105,6 +141,17 @@ export function createScene(canvas, hf) {
   }
   const updateShadows = () => { renderer.shadowMap.needsUpdate = true; draw(0); }; // 0: the shadow map is drawn from the detailed tree shapes
 
+  // The shadow map covers just the block as the sun sees it: a low sun sees it flattened, which sharpens its long shadows.
+  function fitShadow() {
+    const c = sun.shadow.camera, p = new THREE.Vector3(), box = new THREE.Box3();
+    c.position.copy(sun.position);
+    c.lookAt(sun.target.position);
+    c.updateMatrixWorld();
+    for (const x of [lo.x, hi.x]) for (const y of [lo.y, hi.y]) for (const z of [lo.z, hi.z]) box.expandByPoint(p.set(x, y, z).applyMatrix4(c.matrixWorldInverse));
+    Object.assign(c, { left: box.min.x, right: box.max.x, bottom: box.min.y, top: box.max.y, near: -box.max.z - 50, far: -box.min.z });
+    c.updateProjectionMatrix();
+  }
+
   // Sets the light for a time of day (a key of TIMES; anything else means day), redraws the shadows and returns the key used.
   function setTime(key) {
     if (!TIMES[key]) key = 'day';
@@ -112,6 +159,12 @@ export function createScene(canvas, hf) {
     sun.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(4000).add(sun.target.position);
     sun.color.set(t.sun[0]); sun.intensity = t.sun[1];
     fill.color.set(t.fill[0]); fill.groundColor.set(t.fill[1]); fill.intensity = t.fill[2];
+    glow.sh.coefficients.forEach((c) => c.set(0, 0, 0)); // only the three directional terms (y, z, x) are used
+    const dir = [Math.sin(e), -Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e)];
+    dir.forEach((d, i) => { const c = new THREE.Color(t.glow[0]); glow.sh.coefficients[i + 1].set(c.r, c.g, c.b).multiplyScalar(t.glow[1] * d); });
+    mist = t.mist;
+    night.value = +(key === 'night');
+    fitShadow();
     scene.background?.dispose();
     scene.background = skyGradient(t.sky);
     scene.fog.color.set(t.fog ?? dayFog);
@@ -141,7 +194,8 @@ export function createScene(canvas, hf) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // the window may have moved to another display
+    // Set on every resize: the window may have moved to another display. Capped, but never below one pixel per CSS pixel.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(MAX_PIXELS / (w * h)))));
     renderer.setSize(w, h, false);
     const aspect = w / h; // keep the vertical extent, widen or narrow the sides
     camera.left = -BASE / 2 * aspect; camera.right = BASE / 2 * aspect;

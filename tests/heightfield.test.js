@@ -24,6 +24,16 @@ test('edge value for a point 100 m outside', () => {
   assert.equal(hf.at(0, -104), 120);
 });
 
+test('fine rock heights: exact inside the cell, nothing added on its edges or in the next cell', () => {
+  const diff = new Int16Array(16);
+  diff[2 * 4 + 1] = 50; // 5 m at a quarter of the cell east, half of it north
+  const fine = makeHeightfield(header, new Uint16Array([1000, 1200, 1400, 1600, 1500, 1000]), { cells: new Uint32Array([0]), diff });
+  assert.equal(fine.at(-6, 0), hf.at(-6, 0) + 5);
+  assert.equal(fine.at(-7, 0), hf.at(-7, 0) + 2.5);
+  for (const [x, y] of [[-8, 0], [0, 0], [-6, -4], [-6, 4], [4, 0]]) assert.equal(fine.at(x, y), hf.at(x, y));
+  assert.deepEqual([fine.isRock(0), fine.isRock(1)], [true, false]);
+});
+
 test('passes header fields through', () => {
   assert.deepEqual([hf.nx, hf.ny, hf.step, hf.x0, hf.y0, hf.min, hf.max], [3, 2, 8, -8, -4, 100, 160]);
 });
