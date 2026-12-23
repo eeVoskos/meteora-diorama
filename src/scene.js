@@ -31,6 +31,14 @@ const WEATHERS = {
   snow: { ...CLEAR, sun: 0.6, fill: 2, dull: 0.9, dim: 0.95, haze: 2000, mist: 0.1, snow: 1, gloom: 0.3 },
 };
 
+// A colour of the sky or its light as weather w leaves it.
+function tone(colour, w) {
+  const c = new THREE.Color(colour), l = 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
+  return c.lerp(new THREE.Color(l, l, l * 1.03), w.dull).multiplyScalar(w.dim);
+}
+// The sky from top to horizon, as CSS colours.
+export const skyOf = (time, weather) => TIMES[time].sky.map((c) => tone(c, WEATHERS[weather]).getStyle());
+
 // Haze for every material: with distance behind the point looked at, and lying in the valley. The two numbers of
 // scene.fog reach the shaders as fogNear, the distance where the haze starts, and fogFar, the strength of the valley mist.
 const HAZE_DEPTH = 12000, MIST_TOP = 255, MIST_FADE = 60; // m; full mist up to MIST_TOP above the sea, thinning above it
@@ -178,13 +186,9 @@ export function createScene(canvas, hf) {
 
   function light() {
     const t = TIMES[time], w = WEATHERS[weather], a = deg(t.az), e = deg(t.el);
-    const tone = (colour) => {
-      const c = new THREE.Color(colour), l = 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
-      return c.lerp(new THREE.Color(l, l, l * 1.03), w.dull).multiplyScalar(w.dim);
-    };
     sun.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(4000).add(sun.target.position);
     sun.color.set(t.sun[0]); sun.intensity = t.sun[1] * w.sun;
-    fill.color.copy(tone(t.fill[0])); fill.groundColor.set(t.fill[1]); fill.intensity = t.fill[2] * w.fill;
+    fill.color.copy(tone(t.fill[0], w)); fill.groundColor.set(t.fill[1]); fill.intensity = t.fill[2] * w.fill;
     glow.sh.coefficients.forEach((c) => c.set(0, 0, 0)); // only the three directional terms (y, z, x) are used
     const dir = [Math.sin(e), -Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e)];
     dir.forEach((d, i) => { const c = new THREE.Color(t.glow[0]); glow.sh.coefficients[i + 1].set(c.r, c.g, c.b).multiplyScalar(t.glow[1] * d); });
@@ -193,8 +197,8 @@ export function createScene(canvas, hf) {
     snow.value = w.snow; wet.value = w.wet; gloom.value = w.gloom;
     fitShadow();
     scene.background?.dispose();
-    scene.background = skyGradient(t.sky.map((c) => tone(c).getStyle()));
-    scene.fog.color.copy(tone(t.fog ?? dayFog));
+    scene.background = skyGradient(skyOf(time, weather));
+    scene.fog.color.copy(tone(t.fog ?? dayFog, w));
     document.documentElement.dataset.time = time; // the page title turns light at night
     updateShadows();
   }

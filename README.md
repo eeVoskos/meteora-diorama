@@ -38,16 +38,14 @@ Drag to orbit, scroll or pinch to zoom, and drag with the right button or two fi
 
 The bar at the bottom has the rest:
 
-- Isometric or 3D camera.
+- The sky button, at the left, shows the time of day and the weather and opens both: dawn, day, dusk or night, with sun, cloud, rain
+  or snow. Live follows the weather in Kalampaka this hour, from the [WeatherXM](https://weatherxm.com) forecast.
 - Labels, which are off at first. Turn them on and click a pin to open its card; "Go there" moves the camera to the
   place. You can filter the pins by settlements, monasteries, points of interest and rocks.
-- English or Greek.
 - Nature, which is everything that moves. It starts on, unless your system asks for reduced motion.
-- Time of day.
-- Weather: sun, cloudy, rain or snow. Live shows the weather in Kalampaka this hour, from the
-  [WeatherXM](https://weatherxm.com) forecast.
+- 3D, for a camera with perspective instead of the isometric one.
 
-The "i" button at the top right shows the data credits.
+At the top right, one button switches between English and Greek and "i" shows the data credits.
 
 ### Link to a view
 

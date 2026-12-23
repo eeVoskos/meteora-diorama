@@ -1,9 +1,8 @@
-// Weather: snow and wet on every surface, falling rain and snow, and the "Weather" switch. The light and the sky that go with it are in scene.js.
+// Weather: snow and wet on every surface, and falling rain and snow. The light and the sky that go with it are in scene.js.
 import * as THREE from 'three';
 import { P } from './palette.js';
 import { night } from './night.js';
 import { mulberry32 } from './geom.js';
-import { say, segmented } from './controls.js';
 
 // Uniforms, 0 to 1; scene.js sets them with the weather.
 export const snow = { value: 0 }, wet = { value: 0 };
@@ -89,13 +88,10 @@ function buildFall() {
   return mesh;
 }
 
-const NAMES = { sun: { en: 'Sun', el: 'Ήλιος' }, cloudy: { en: 'Cloudy', el: 'Συννεφιά' }, rain: { en: 'Rain', el: 'Βροχή' }, snow: { en: 'Snow', el: 'Χιόνι' } };
-const TITLE = { en: 'Weather', el: 'Καιρός' };
-const REFRESH = 15 * 60e3; // ms between two looks at the live weather
-
-export function createWeather({ view, ui, start }) {
+// Returns show(kind): a key of WEATHERS in scene.js.
+export function createWeather(view) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let mesh = null, falling = '', stop = null, choice = 'sun', timer = 0;
+  let mesh = null, falling = '', stop = null;
 
   view.onBeforeRender(() => {
     if (!mesh?.visible) return;
@@ -105,7 +101,7 @@ export function createWeather({ view, ui, start }) {
     u.turn.value.set(view.controls.getAzimuthalAngle() / (2 * Math.PI), Math.PI / 2 - view.controls.getPolarAngle());
   });
 
-  function show(kind) {
+  return function show(kind) {
     stop?.(); stop = null;
     const falls = kind in COUNT;
     if (falls && !mesh) view.scene.add(mesh = buildFall());
@@ -118,41 +114,5 @@ export function createWeather({ view, ui, start }) {
       if (!still.matches) stop = view.animate((dt) => { u.t.value = (u.t.value + dt / CYCLE) % 1; });
     }
     view.setWeather(kind);
-  }
-
-  async function live() {
-    let kind;
-    try {
-      const res = await fetch('/api/weather', { signal: AbortSignal.timeout(10000) });
-      kind = res.ok && (await res.json()).weather;
-    } catch { /* no connection, or no such address on a plain file server: told below */ }
-    if (choice !== 'live') return; // another choice was made meanwhile
-    if (NAMES[kind]) {
-      say(title, { en: `Weather now: ${NAMES[kind].en.toLowerCase()}`, el: `Καιρός τώρα: ${NAMES[kind].el.toLowerCase()}` });
-      show(kind);
-    } else {
-      seg.set('sun');
-      choose('sun');
-      say(title, { en: 'Live weather is not available', el: 'Ο καιρός live δεν είναι διαθέσιμος' });
-    }
-  }
-
-  function choose(v) {
-    choice = v;
-    clearInterval(timer);
-    say(title, TITLE);
-    if (v !== 'live') return show(v);
-    timer = setInterval(live, REFRESH);
-    live();
-  }
-
-  const options = [...Object.entries(NAMES).map(([value, text]) => ({ value, text })), { value: 'live', text: { en: 'Live', el: 'Live' } }];
-  if (!options.some((o) => o.value === start)) start = 'sun';
-  const seg = segmented(TITLE, options, start, choose);
-  const box = document.createElement('div'), title = say(document.createElement('span'), TITLE);
-  box.id = 'weather';
-  title.setAttribute('role', 'status');
-  box.append(title, seg.el);
-  ui.append(box);
-  if (start !== 'sun') choose(start);
+  };
 }

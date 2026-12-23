@@ -18,8 +18,9 @@ import { buildYardWalls } from './yards.js';
 import { buildFountain } from './fountain.js';
 import { createLife } from './life.js';
 import { buildRiver } from './river.js';
-import { segmented } from './controls.js';
-import { coat, createWeather } from './weather.js';
+import { icon, say, toggle } from './controls.js';
+import { createSky } from './sky.js';
+import { coat } from './weather.js';
 
 // Measured trees on rock walls come from height errors at cliff edges.
 function offCliffs(points, hf) {
@@ -108,32 +109,19 @@ try {
   for (const p of places) {
     if (!hasView(viewKey(p))) registerView(viewKey(p), { x: p.x, y: p.y, zoom: { town: 900, peak: 420 }[p.k] ?? 260, azimuth: 200, elevation: 30 });
   }
-  const ui = document.getElementById('ui');
+  const ui = document.getElementById('ui'), bar = document.getElementById('bar');
   const card = createCard({ go: (p) => view.setView(viewKey(p)) });
   document.getElementById('dock').prepend(card.el);
-  const labels = createLabels({ places, landmarks, needles, hf, camera: () => view.camera, canvas: document.getElementById('view'), ui, card });
+  const labels = createLabels({ places, landmarks, needles, hf, camera: () => view.camera, canvas: document.getElementById('view'), ui, bar, card });
   view.onRender(labels.update);
-  createLife({ view, hf, ui, osm });
-  const lens = segmented({ en: 'View', el: 'Προβολή' }, [ // isometric (orthographic) by default
-    { value: 'iso', text: { en: 'Isometric', el: 'Ισομετρική' } },
-    { value: '3d', text: { en: '3D', el: '3D' }, label: { en: '3D perspective', el: '3D προοπτική' } },
-  ], 'iso', (v) => view.setProjection(v === '3d'));
-  lens.el.id = 'view-toggle';
-  ui.prepend(lens.el);
-  const params = new URLSearchParams(location.search);
-  const time = segmented({ en: 'Time of day', el: 'Ώρα της ημέρας' }, [
-    { value: 'dawn', text: { en: 'Dawn', el: 'Αυγή' } },
-    { value: 'day', text: { en: 'Day', el: 'Μέρα' } },
-    { value: 'dusk', text: { en: 'Dusk', el: 'Δύση' } },
-    { value: 'night', text: { en: 'Night', el: 'Νύχτα' } },
-  ], 'day', (v) => view.setTime(v));
-  time.el.id = 'time-switch';
-  ui.append(time.el);
+  createLife({ view, hf, bar, osm });
+  bar.append(toggle({ en: '3D', el: '3D' }, (on) => view.setProjection(on), { id: 'view-toggle', lead: icon('cube') })); // isometric (orthographic) by default
+  say(document.getElementById('view-toggle'), { en: '3D perspective', el: '3D προοπτική' }, 'aria-label');
 
   coat(view.scene);
+  const params = new URLSearchParams(location.search);
   view.setView(params.get('view') ?? 'home');
-  time.set(view.setTime(params.get('time'))); // draws the shadow map, now that everything is in the scene
-  createWeather({ view, ui, start: params.get('weather') });
+  createSky({ view, ui, bar, time: params.get('time'), weather: params.get('weather') }); // draws the shadow map, now that everything is in the scene
   window.__diorama = { ...view, hf, osm, treePoints, labels };
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) showFps(view); // for development, never on the live site
   requestAnimationFrame(() => {

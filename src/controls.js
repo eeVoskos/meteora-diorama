@@ -33,8 +33,21 @@ export function toggle(text, onChange, { id, lead, on = false } = {}) {
   return b;
 }
 
+// Line icons of the bar, 24 units square.
+const ICON = {
+  pin: 'M12 21c-4-4.2-6.5-7.6-6.5-11a6.5 6.5 0 0 1 13 0c0 3.4-2.5 6.8-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z',
+  leaf: 'M5.5 18.5C4 10 9 4.5 19.5 4.5 20 15 14 20 5.5 18.5zM4 20l9.5-9.5',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+};
+export function icon(name) {
+  const s = document.createElement('span');
+  s.className = 'icon';
+  s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+  return s;
+}
+
 // Radio group of buttons: one tab stop, arrow keys move and choose, Space/Enter choose.
-// options: [{ value, text: { en, el }, label?: { en, el } }]
+// options: [{ value, text: { en, el }, lead: a node shown before the caption }]
 export function segmented(name, options, value, onChange) {
   const g = document.createElement('div');
   g.className = 'seg';
@@ -44,8 +57,7 @@ export function segmented(name, options, value, onChange) {
     const b = button();
     b.setAttribute('role', 'radio');
     b.dataset.value = o.value;
-    say(b, o.text);
-    if (o.label) say(b, o.label, 'aria-label');
+    b.append(o.lead, say(document.createElement('span'), o.text));
     b.addEventListener('click', () => pick(o.value, true));
     return b;
   });
@@ -70,5 +82,5 @@ export function segmented(name, options, value, onChange) {
   });
   g.append(...btns);
   pick(value, false);
-  return { el: g, set: (v) => pick(v, false) };
+  return { el: g, set: (v) => pick(v, false), focus: () => btns.find((b) => b.tabIndex === 0).focus() };
 }

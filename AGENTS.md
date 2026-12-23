@@ -62,7 +62,7 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 
 | Module | Job |
 |---|---|
-| `main.js` | Wires everything together in order; the only place that touches the DOM besides `labels.js`, `controls.js`, `life.js` |
+| `main.js` | Wires everything together in order; the only place that touches the DOM besides `labels.js`, `controls.js`, `sky.js`, `life.js` |
 | `scene.js` | Renderer, the two cameras, orbit controls, named views, the draw loop |
 | `terrain.js`, `ground.js` | Terrain meshes (4 m block, 1 m rocks) and rock shader; the painted ground texture |
 | `openness.js` | How much sky each spot sees, drawn once on the GPU at load; the terrain shader dims the sky's light with it |
@@ -73,7 +73,8 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 | `facades.js` | Balconies, awnings, chimneys, solar heaters and stairheads of the generic buildings, merged into two meshes |
 | `landmarks/` | `registry.js` (metadata), `kit.js` (shared parts and materials), `index.js` (placement), one module per landmark |
 | `trees.js` | Instanced trees in 300 m tiles, three detail levels picked per tile, wind sway in the vertex shader |
-| `weather.js` | The Weather switch, falling rain and snow (laid over the picture, not in the model), and `coat`, which lets every standard material turn white or wet |
+| `sky.js`, `postcard.js` | The sky button and its panel (time, weather, Live); the little pictures on them, drawn as SVG text |
+| `weather.js` | Falling rain and snow (laid over the picture, not in the model), and `coat`, which lets every standard material turn white or wet |
 | `river.js` | The water strip on the river's measured course; its ripples move only while the Nature layer is on |
 | `labels.js`, `overlap.js`, `controls.js` | HTML labels and pins, overlap culling, the control bar |
 | `pois.js`, `card.js` | Joins the map's places with `data/pois.json`; the info card a pin opens |
@@ -115,11 +116,11 @@ when three.js is upgraded, as well as the `onBeforeCompile` hooks in `terrain.js
   OpenStreetMap id in `data/osm.json`) to describe a place the map already names instead of adding a pin;
   `pin: [x, y]` then moves its pin off the map's point.
   `tests/pois.test.js` checks the file.
-- **Add a time of day.** Add a row to `TIMES` in `scene.js` and an option to the switch in `main.js`.
-- **Add a kind of weather.** Add a row to `WEATHERS` in `scene.js` and a name to `NAMES` in `weather.js`; if Live should pick it, also `conditions` in `worker/index.js`.
+- **Add a time of day.** Add a row to `TIMES` in `scene.js`, a name to `TIME` in `sky.js`, its colours to `postcard` in `palette.js` and the sun's place to `BODY` in `postcard.js`.
+- **Add a kind of weather.** Add a row to `WEATHERS` in `scene.js` and a name to `WEATHER` in `sky.js`, and draw it in `postcard.js`; if Live should pick it, also `conditions` in `worker/index.js`.
 - **Add a material.** Create it before `coat(view.scene)` runs in `main.js`, or snow will not settle on it.
 - **Add a named view.** `registerView(key, { x, y, zoom, azimuth, elevation })` in `main.js`.
-- **Add a control.** Use `toggle` or `segmented` from `controls.js` and append to `#ui`.
+- **Add a control.** Use `toggle` or `segmented` from `controls.js`. Buttons go in `#bar`; what a button opens goes in `#ui`, above it.
 - **Add to the Nature layer.** Put the motion maths in `lifeplan.js` or `traffic.js` with a test, and the meshes
   in `life.js`. Everything there must be removable when the layer is switched off.
 - **Change what is measured.** Edit `tools/build_google.py`, cover it in `tools/test_tools.py`, re-run it to
