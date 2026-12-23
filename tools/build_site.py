@@ -4,7 +4,7 @@ private/ and the picture for link previews, and nothing else.
 An allow-list on purpose: the project folder also holds an API key (.env), downloaded tiles (cache/) and reference
 photos, none of which may be uploaded by accident.
 
-NOTE: private/ is the measured model derived from Google imagery. Deploying dist/ makes it public.
+Wrangler runs this before each deploy (wrangler.jsonc).
 
 Usage: python3 -I tools/build_site.py
 """

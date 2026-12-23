@@ -26,78 +26,65 @@ library.
 - An isometric and a 3D camera, and a "Nature" layer with clouds, birds, cars, walkers, swaying trees and a
   flowing river.
 
-## Before you start: the measured data is not in the repository
-
-The page needs three sets of data:
-
-| Folder | What it holds | Source | In the repository |
-|---|---|---|---|
-| `data/osm.json` | Buildings, roads, names, land cover | OpenStreetMap | Yes |
-| `data/pois.json` | Descriptions of 43 places, in English and Greek | Hand-written | Yes |
-| `private/` | Terrain, building heights, trees, ground cover | Measured from Google Solar API data | **No** |
-
-`private/` is derived from Google's data, so it is not redistributed here. You build it once on your own machine
-with your own Google Maps Platform key (steps below). Without it the page shows a message that the model data
-is missing.
-
 ## Quick start
 
-You need:
-
-- Python 3.9 or newer (any recent version).
-- A Google Maps Platform API key with the **Solar API** enabled. Google bills Solar API requests, so the key's
-  project needs billing switched on. Building the whole model makes 24 data-layer requests; check Google's
-  current prices before you run it.
-- Node 20 or newer, only if you want to run the tests.
-- An internet connection: the page loads three.js from a CDN.
-
-### 1. Clone and add your key
+You need Python 3 (or any other static web server) and an internet connection: the page loads three.js from a CDN.
 
 ```bash
 git clone https://github.com/eeVoskos/meteora-diorama.git && cd meteora-diorama
 ```
 
-Create a file named `.env` in the project folder with one line:
+```bash
+python3 -m http.server 8137 --bind 127.0.0.1
+```
+
+Then open <http://localhost:8137>. Opening `index.html` straight from disk does not work: browsers block the page
+from loading its data over `file://`.
+
+## The data
+
+The page needs three sets of data, all in the repository:
+
+| Folder | What it holds | Source |
+|---|---|---|
+| `data/osm.json` | Buildings, roads, names, land cover | OpenStreetMap |
+| `data/pois.json` | Descriptions of 43 places, in English and Greek | Hand-written |
+| `private/` | Terrain, building heights, trees, ground cover | Measured from Google Solar API data |
+
+### Rebuild the model data
+
+Only needed if you change how the model is measured (`tools/build_google.py`). You need Python 3.9 or newer and a
+Google Maps Platform API key with the **Solar API** enabled. Google bills Solar API requests, so the key's project
+needs billing switched on. Building the whole model makes 24 data-layer requests; check Google's current prices
+before you run it.
+
+Create a file named `.env` in the project folder with one line. It is ignored by git; never commit it.
 
 ```
 GOOGLE_MAPS_KEY=your-key-here
 ```
 
-`.env` is ignored by git. Never commit it.
-
-### 2. Check the key
+Check the key. This makes one request, downloads no imagery, and prints whether Kalampaka is covered and at what
+quality:
 
 ```bash
 python3 -I tools/probe_google.py
 ```
 
-This makes one request and downloads no imagery. It prints whether Kalampaka is covered and at what quality.
-
-### 3. Build the model data
+Download the Solar API tiles (surface heights, aerial image, building mask) into `cache/google/`. That is 24
+one-kilometre tiles, about 650 MB on disk. Tiles already downloaded are skipped, so you can re-run it after an
+interruption:
 
 ```bash
 python3 -I tools/fetch_google.py all
 ```
 
-Downloads the Solar API tiles (surface heights, aerial image, building mask) into `cache/google/`. That is 24
-one-kilometre tiles, about 650 MB on disk. Tiles already downloaded are skipped, so you can re-run it after an
-interruption.
+Stitch the tiles and write `private/` (about 13 MB): the terrain, the finer rocks, the height and roof of each
+building, buildings the map lacks, trees and ground cover:
 
 ```bash
 python3 -I tools/build_google.py
 ```
-
-Stitches the tiles and writes `private/` (about 10 MB): the terrain, the finer rocks, the height and roof of each building,
-buildings the map lacks, trees and ground cover.
-
-### 4. Run it
-
-```bash
-python3 -m http.server 8137 --bind 127.0.0.1
-```
-
-Then open <http://localhost:8137>. Any static web server works in place of the Python one. Opening
-`index.html` straight from disk does not: browsers block the page from loading its data over `file://`.
 
 ## Using the page
 
@@ -161,7 +148,7 @@ Google Solar API ──► cache/google/*.tif ──► tools/google_grid.py ─
 | `index.html` | The page: markup, styles, the import map that pins three.js |
 | `src/` | The page's modules. `src/landmarks/` holds the hand-built models |
 | `data/osm.json`, `data/pois.json` | The map data and the place descriptions the page loads |
-| `private/` | The measured model data (you build it; ignored by git) |
+| `private/` | The measured model data the page loads, written by `tools/build_google.py` |
 | `tools/` | Python and Node scripts that fetch and build the data |
 | `tests/` | Tests for the page's pure logic (`node --test`). `tests/fixtures/` holds a coarse terrain grid they read |
 | `docs/reference/visual-reference.md` | Colours, shapes and facts about the real places, with sources |
@@ -197,30 +184,27 @@ node --test tests/
 python3 -I tools/test_tools.py
 ```
 
-The first needs Node 20 or newer. Neither needs `private/` or a Google key.
+The first needs Node 20 or newer. Neither needs a Google key.
 
 ## Deploying to Cloudflare
 
-The site deploys as a Cloudflare Worker that serves static files only (`wrangler.jsonc`).
+The site deploys as a Cloudflare Worker that serves static files only (`wrangler.jsonc`). The Worker is connected to
+this repository, so every push to `main` builds and publishes the site.
 
-```bash
-python3 -I tools/build_site.py
-```
+To deploy a copy of your own by hand:
 
 ```bash
 npx wrangler deploy
 ```
 
-- The first command assembles `dist/` from an allow-list: `index.html`, `src/`, `data/osm.json`,
-  `data/pois.json`, `private/` and `docs/render.jpg`, the picture shown when the link is shared. The tags for that
-  preview, at the top of `index.html`, hold the full address of the site: change it if yours differs.
+- Wrangler first runs `tools/build_site.py`, which assembles `dist/` from an allow-list: `index.html`, `src/`,
+  `data/osm.json`, `data/pois.json`, `private/` and `docs/render.jpg`, the picture shown when the link is shared. The
+  tags for that preview, at the top of `index.html`, hold the full address of the site: change it if yours differs.
   The API key, the downloaded tiles and anything else in the folder are never copied.
-- The second uploads `dist/`. Wrangler asks you to log in and which account to use; `wrangler.jsonc` names no
-  account. `npx wrangler dev` previews the Worker locally.
-- Deploying makes `private/`, which is derived from Google's data, public to anyone with the address. Check
-  that this fits the terms of your Google Maps Platform account before you do it.
+- It then uploads `dist/`. Wrangler asks you to log in and which account to use, unless your login has only one;
+  `wrangler.jsonc` names no account. `npx wrangler dev` previews the Worker locally.
 
-Any other static host works the same way: upload the contents of `dist/`.
+Any other static host works the same way: run `python3 -I tools/build_site.py` and upload the contents of `dist/`.
 
 ## Making it your own place
 
@@ -243,16 +227,14 @@ None of these is built. They are here so nobody has to rediscover them.
 - **Live weather.** Drive the wind, the clouds and the time of day from the current weather and sun position in
   Kalampaka, using a free weather API.
 - **A list of places** to browse and search, next to the pins.
-- **Running without a Google key.** The open [2016 Meteora scan](https://zenodo.org/records/10379319) (CC BY 4.0)
-  could give the rocks' shapes, so that a clone works out of the box.
 
 ## Credits and licences
 
 - The code is under the [MIT licence](LICENSE). The data keeps its own terms:
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the Open Database
   License (ODbL). This covers `data/osm.json` and `cache/osm/raw.json`.
-- Terrain, building heights, trees and ground cover are derived from Google Solar API data. That data is not in
-  this repository.
+- Terrain, building heights, trees and ground cover are derived from Google Solar API data. This covers
+  `private/`, which the MIT licence does not.
 - The place descriptions in `data/pois.json` come from the author's Tiny Meteora project.
 - `tests/fixtures/heights.*`, a coarse terrain grid used only by the tests, is derived from AW3D30 © JAXA.
 - 3D rendering by [three.js](https://threejs.org) (MIT).

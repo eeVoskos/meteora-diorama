@@ -9,7 +9,7 @@ and how to run it; this file covers how to change it safely.
   only from the import map in `index.html`. Do not add npm packages, bundlers or frameworks.
 - **Python tools use the standard library only**, and are run as `python3 -I tools/<name>.py` from the project
   folder.
-- **Never commit** `.env`, `private/`, `dist/`, or anything in `cache/` other than `cache/osm/raw.json`.
+- **Never commit** `.env`, `dist/`, or anything in `cache/` other than `cache/osm/raw.json`.
   `.gitignore` already covers them; do not weaken it.
 - **Never print, log or copy the Google key.** It lives in `.env` as `GOOGLE_MAPS_KEY=` and nowhere else.
 - **Do not re-fetch the map snapshot.** `cache/osm/raw.json` is pinned: rock outline ids, landmark ids, angles and
@@ -17,7 +17,8 @@ and how to run it; this file covers how to change it safely.
   area, use `python3 -I tools/fetch_osm.py extend`, which only adds ids that are not there yet.
 - **Requests to outside services** (Overpass, Google) carry a generic `User-Agent` (`osm-diorama/0.1`) and no
   personal details. Google tiles are fetched once and kept in `cache/google/`; do not delete or re-download them.
-- **Do not deploy.** `tools/build_site.py` assembles `dist/`; deploying is the maintainer's step (`npx wrangler deploy`).
+- **Pushing to `main` deploys.** Cloudflare builds and publishes every push to `main`, so work on a branch and open a pull
+  request; merging it is the maintainer's step. Do not run `wrangler deploy` yourself.
 
 ## Run, test, verify
 
@@ -27,8 +28,8 @@ node --test tests/                             # page logic, Node 20+
 python3 -I tools/test_tools.py                 # data tools
 ```
 
-The tests need neither `private/` nor a key. The page does need `private/` (see README, "Build the model data");
-without it you can still run the tests but cannot look at the result.
+Neither the tests nor the page need a key. `private/` holds the measured model the page loads; despite its name it is in
+the repository. Only rebuilding it needs the Google tiles (see README, "Rebuild the model data").
 
 Looking at a change in a browser:
 
@@ -114,7 +115,8 @@ when three.js is upgraded, as well as the `onBeforeCompile` hooks in `terrain.js
 - **Add to the Nature layer.** Put the motion maths in `lifeplan.js` or `traffic.js` with a test, and the meshes
   in `life.js`. Everything there must be removable when the layer is switched off.
 - **Change what is measured.** Edit `tools/build_google.py`, cover it in `tools/test_tools.py`, re-run it to
-  rewrite `private/`, and keep `src/data.js` in step with the file formats. Where a roof hides the ground the
+  rewrite `private/`, commit the result (once per change: each version adds up to 13 MB to the history), and keep
+  `src/data.js` in step with the file formats. Where a roof hides the ground the
   imagery cannot show it: `HIDDEN` holds the ground under Roussanou, Varlaam, St Nicholas, Holy Trinity, St Stephen and Great Meteoron, set by hand together with their models.
 - **Grow the area.** Change the block in `tools/geo.py` and `src/geom.js` together, extend the map snapshot,
   fetch the extra Google tiles, then rebuild `data/osm.json` and `private/`.

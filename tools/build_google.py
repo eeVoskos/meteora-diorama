@@ -2,7 +2,7 @@
 page needs: private/google.json (wall height and roof kind per mapped building, buildings the map lacks, trees, the river),
 private/ground.bin (a ground class per 2 m cell), private/heights.* (terrain and rocks on a 4 m grid) and
 private/rocks.bin (what the 4 m grid misses on the rocks, on a 1 m grid).
-private/ is ignored by git.
+private/ is in the repository: commit it together with the change that rebuilt it.
 
 Usage: python3 -I tools/build_google.py
 """

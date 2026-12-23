@@ -2,7 +2,7 @@ import { makeHeightfield, FINE } from './heightfield.js';
 import { STOREY } from './rules.js';
 
 const FAIL = 'Could not load the map data. Open this page from a web server, not as a local file.';
-const NO_MODEL = 'The measured model data (the private/ folder) is missing. See "Build the model data" in the README.';
+const NO_MODEL = 'The measured model data (the private/ folder) is missing. See "Rebuild the model data" in the README.';
 
 // Marks the failures whose message is meant for the reader (main.js shows a generic one for anything else).
 export class LoadError extends Error {}
