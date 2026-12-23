@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" width="820" height="520" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#2b2a28">
+  <title id="t">How the data reaches the page</title>
+  <desc id="d">Map data from OpenStreetMap is saved as a snapshot and turned into data/osm.json. Google Solar API tiles are downloaded and, together with the building outlines from data/osm.json, turned into private/. The place descriptions in data/pois.json are written by hand. All of this is prepared ahead of time. When the page loads, index.html and src/ read the three and draw the scene.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0.8 L10 5 L0 9.2 Z" fill="#5b5a58"/></marker>
+  </defs>
+  <rect width="820" height="520" rx="14" fill="#f4f6f4"/>
+
+  <!-- what happens ahead of time, and what happens in the browser -->
+  <line x1="30" y1="386" x2="790" y2="386" stroke="#a8a195" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <g font-size="14" fill="#5b5a58">
+    <text x="162" y="375">prepared ahead of time</text>
+    <text x="162" y="407">every time the page loads</text>
+  </g>
+
+  <g stroke="#5b5a58" stroke-width="1.75" fill="none">
+    <path d="M140 80 V149" marker-end="url(#a)"/>
+    <path d="M140 210 V279" marker-end="url(#a)"/>
+    <path d="M440 80 V149" marker-end="url(#a)"/>
+    <path d="M440 210 V279" marker-end="url(#a)"/>
+    <path d="M700 80 V279" marker-end="url(#a)"/>
+    <path d="M250 311 H329" marker-end="url(#a)"/>
+    <path d="M140 342 V429" marker-end="url(#a)"/>
+    <path d="M440 342 V429" marker-end="url(#a)"/>
+    <path d="M700 342 V429" marker-end="url(#a)"/>
+  </g>
+
+  <!-- the tool that does each step -->
+  <g font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#5b5a58">
+    <text x="152" y="120">fetch_osm.py</text>
+    <text x="152" y="250">build_osm.py</text>
+    <text x="452" y="120">fetch_google.py</text>
+    <text x="452" y="250">build_google.py</text>
+  </g>
+  <text x="287" y="302" font-size="14" text-anchor="middle" fill="#5b5a58">outlines</text>
+
+  <!-- sources -->
+  <g text-anchor="middle" font-size="17" font-weight="600">
+    <text x="140" y="58">OpenStreetMap</text>
+    <text x="440" y="58">Google Solar API</text>
+    <text x="700" y="58">Written by hand</text>
+  </g>
+
+  <!-- files -->
+  <g fill="#ffffff" stroke="#5b5a58" stroke-width="1.5">
+    <rect x="30" y="150" width="220" height="60" rx="6"/>
+    <rect x="330" y="150" width="220" height="60" rx="6" stroke-dasharray="5 4"/>
+    <rect x="30" y="280" width="220" height="62" rx="6"/>
+    <rect x="330" y="280" width="220" height="62" rx="6"/>
+    <rect x="610" y="280" width="180" height="62" rx="6"/>
+  </g>
+  <g text-anchor="middle" font-size="16" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="140" y="176">cache/osm/raw.json</text>
+    <text x="440" y="176">cache/google/</text>
+    <text x="140" y="307">data/osm.json</text>
+    <text x="440" y="307">private/</text>
+    <text x="700" y="307">data/pois.json</text>
+  </g>
+  <g text-anchor="middle" font-size="14" fill="#5b5a58">
+    <text x="140" y="197">pinned snapshot</text>
+    <text x="440" y="197">24 tiles, not in the repo</text>
+    <text x="140" y="328">buildings, roads, land cover</text>
+    <text x="440" y="328">terrain, heights, trees</text>
+    <text x="700" y="328">place descriptions</text>
+  </g>
+
+  <!-- the page -->
+  <rect x="30" y="430" width="760" height="62" rx="6" fill="#8f3f27"/>
+  <g text-anchor="middle" fill="#ffffff">
+    <text x="410" y="457" font-size="16" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">index.html + src/</text>
+    <text x="410" y="479" font-size="14">builds the model and draws it with three.js</text>
+  </g>
+</svg>

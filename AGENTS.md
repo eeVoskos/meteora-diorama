@@ -159,4 +159,3 @@ Before timing, check that nothing else keeps the graphics card busy: a game in t
 - The swap between tree shapes can be visible while zooming; tree shadows do not follow the sway.
 - The Greek/English switch changes labels, cards and controls, not the title on the page or the info panel.
 - "Go there" jumps; there is no camera flight.
-- A clone cannot show the model without a Google key (see README).
