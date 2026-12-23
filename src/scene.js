@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { P } from './palette.js';
 import { night } from './night.js';
+import { gloom, snow, wet } from './weather.js';
 
 const BASE = 1000;       // frustum height in metres at camera.zoom = 1, so zoom = BASE / visible extent
 const DIST = 8000;       // camera distance from its target (orthographic, so only clipping and fog care)
@@ -18,6 +19,16 @@ const TIMES = {
   day: { az: 135, el: 45, sun: ['#fff6e8', 2.6], fill: ['#A9CBE8', P.scrub, 1.1], glow: ['#FFFFFF', 0.15], sky: [P.sky, '#DCE9F3'], fog: null, mist: 0.08 }, // fog: see createScene
   dusk: { az: 278, el: 16, sun: ['#FFB07A', 3.1], fill: ['#C9BBDA', '#8E7862', 1.3], glow: ['#FFE4D4', 0.3], sky: ['#7A90CC', '#F5B488'], fog: '#D2B3AC', mist: 0.15 },
   night: { az: 205, el: 48, sun: ['#A9BEF0', 0.85], fill: ['#3A4C80', '#1A2236', 0.75], glow: ['#8FA0D0', 0.15], sky: ['#0D1530', '#2B3B68'], fog: '#1C2748', mist: 0.2 },
+};
+
+// What each kind of weather does to the light above: the sun and the fill times a factor, sky and haze drawn towards grey (dull) and
+// darkened (dim), haze starting so many metres nearer, mist added. Then snow and wet on the ground, and the clouds' grey. Sun, the default, changes nothing.
+const CLEAR = { sun: 1, fill: 1, dull: 0, dim: 1, haze: 0, mist: 0, snow: 0, wet: 0, gloom: 0 };
+const WEATHERS = {
+  sun: CLEAR,
+  cloudy: { ...CLEAR, sun: 0.25, fill: 1.5, dull: 0.85, dim: 0.8, haze: 1500, mist: 0.08, gloom: 0.7 },
+  rain: { ...CLEAR, sun: 0.12, fill: 1.4, dull: 0.9, dim: 0.62, haze: 3000, mist: 0.15, wet: 1, gloom: 1 },
+  snow: { ...CLEAR, sun: 0.6, fill: 2, dull: 0.9, dim: 0.95, haze: 2000, mist: 0.1, snow: 1, gloom: 0.3 },
 };
 
 // Haze for every material: with distance behind the point looked at, and lying in the valley. The two numbers of
@@ -73,7 +84,7 @@ export function createScene(canvas, hf) {
   const scene = new THREE.Scene();
   const dayFog = new THREE.Color(P.sky).lerp(new THREE.Color('#ffffff'), 0.55);
   scene.fog = new THREE.Fog(dayFog); // its distances are set for each frame, in draw()
-  let mist = 0;
+  let mist = 0, time = 'day', weather = 'sun';
 
   // Lights: a sun, a sky-coloured hemisphere fill and a glow that makes the fill stronger on the sun's side of the sky,
   // so faces in shadow still differ from one another; setTime() below places and colours them.
@@ -110,7 +121,7 @@ export function createScene(canvas, hf) {
     ? 2 * tanHalf * Math.min(cam.position.distanceTo(controls.target), Math.max(1, cam.position.y - hf.at(cam.position.x, -cam.position.z)))
     : BASE / camera.zoom) / (canvas.clientHeight || 1);
   const draw = (mpp) => {
-    scene.fog.near = (cam === persp ? cam.position.distanceTo(controls.target) : DIST) - 1000;
+    scene.fog.near = (cam === persp ? cam.position.distanceTo(controls.target) : DIST) - 1000 - WEATHERS[weather].haze;
     scene.fog.far = mist * THREE.MathUtils.smoothstep(mpp * canvas.clientHeight, 200, 1800); // up close the air is clear
     const at = (p) => (cam === persp ? 2 * tanHalf * cam.position.distanceTo(p) / (canvas.clientHeight || 1) : mpp);
     for (const f of before) f(mpp, at); renderer.render(scene, cam); for (const f of hooks) f();
@@ -154,23 +165,38 @@ export function createScene(canvas, hf) {
 
   // Sets the light for a time of day (a key of TIMES; anything else means day), redraws the shadows and returns the key used.
   function setTime(key) {
-    if (!TIMES[key]) key = 'day';
-    const t = TIMES[key], a = deg(t.az), e = deg(t.el);
+    time = TIMES[key] ? key : 'day';
+    light();
+    return time;
+  }
+
+  // Sets the weather (a key of WEATHERS); what falls from the sky is in weather.js.
+  function setWeather(key) {
+    weather = key;
+    light();
+  }
+
+  function light() {
+    const t = TIMES[time], w = WEATHERS[weather], a = deg(t.az), e = deg(t.el);
+    const tone = (colour) => {
+      const c = new THREE.Color(colour), l = 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
+      return c.lerp(new THREE.Color(l, l, l * 1.03), w.dull).multiplyScalar(w.dim);
+    };
     sun.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(4000).add(sun.target.position);
-    sun.color.set(t.sun[0]); sun.intensity = t.sun[1];
-    fill.color.set(t.fill[0]); fill.groundColor.set(t.fill[1]); fill.intensity = t.fill[2];
+    sun.color.set(t.sun[0]); sun.intensity = t.sun[1] * w.sun;
+    fill.color.copy(tone(t.fill[0])); fill.groundColor.set(t.fill[1]); fill.intensity = t.fill[2] * w.fill;
     glow.sh.coefficients.forEach((c) => c.set(0, 0, 0)); // only the three directional terms (y, z, x) are used
     const dir = [Math.sin(e), -Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e)];
     dir.forEach((d, i) => { const c = new THREE.Color(t.glow[0]); glow.sh.coefficients[i + 1].set(c.r, c.g, c.b).multiplyScalar(t.glow[1] * d); });
-    mist = t.mist;
-    night.value = +(key === 'night');
+    mist = t.mist + w.mist;
+    night.value = +(time === 'night');
+    snow.value = w.snow; wet.value = w.wet; gloom.value = w.gloom;
     fitShadow();
     scene.background?.dispose();
-    scene.background = skyGradient(t.sky);
-    scene.fog.color.set(t.fog ?? dayFog);
-    document.documentElement.dataset.time = key; // the page title turns light at night
+    scene.background = skyGradient(t.sky.map((c) => tone(c).getStyle()));
+    scene.fog.color.copy(tone(t.fog ?? dayFog));
+    document.documentElement.dataset.time = time; // the page title turns light at night
     updateShadows();
-    return key;
   }
   canvas.addEventListener('webglcontextrestored', updateShadows);
 
@@ -286,7 +312,7 @@ export function createScene(canvas, hf) {
     render(); // 'change' does not fire when only the zoom differs
   }
 
-  return { scene, get camera() { return cam; }, controls, renderer, sun, setView, setProjection, setTime, render, updateShadows, onRender: (f) => hooks.push(f), onBeforeRender: (f) => before.push(f), animate };
+  return { scene, get camera() { return cam; }, controls, renderer, sun, setView, setProjection, setTime, setWeather, render, updateShadows, onRender: (f) => hooks.push(f), onBeforeRender: (f) => before.push(f), animate };
 }
 
 function skyGradient([top, horizon]) {

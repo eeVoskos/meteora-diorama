@@ -44,13 +44,15 @@ The bar at the bottom has the rest:
 - English or Greek.
 - Nature, which is everything that moves. It starts on, unless your system asks for reduced motion.
 - Time of day.
+- Weather: sun, cloudy, rain or snow. Live shows the weather in Kalampaka this hour, from the
+  [WeatherXM](https://weatherxm.com) forecast.
 
 The "i" button at the top right shows the data credits.
 
 ### Link to a view
 
-Add `?view=<name>` to the address to open the page at a certain spot, and `?time=<time>` for the time of day. They work
-together: `?view=rocks&time=dusk`.
+Add `?view=<name>` to the address to open the page at a certain spot, `?time=<time>` for the time of day and
+`?weather=<weather>` for the weather. They work together: `?view=rocks&time=dusk&weather=snow`.
 
 | Option | Values |
 |---|---|
@@ -58,6 +60,7 @@ together: `?view=rocks&time=dusk`.
 | `view`, landmarks | `great-meteoron`, `varlaam`, `roussanou`, `st-nicholas`, `holy-trinity`, `st-stephen`, `dormition`, `agios-vissarion`, `agios-konstantinos`, `town-hall`, `station`, `museum` |
 | `view`, other places | Any id in `data/pois.json`, such as `st-barbara` |
 | `time` | `dawn`, `day`, `dusk`, `night` |
+| `weather` | `sun` (as it opens), `cloudy`, `rain`, `snow`, `live` |
 
 ## How it works
 
@@ -113,7 +116,7 @@ Positions are in metres from an origin at 39.7145° N, 21.6265° E, with `x` eas
 x −1840…2400 and y −1980…1836. Those limits are in both `tools/geo.py` and `BLOCK` in `src/geom.js`, and the two must agree.
 In three.js, X = x, Y = height and Z = −y.
 
-To save work, the page redraws every frame only while Nature is on; otherwise it waits until something changes. Shadows
+To save work, the page redraws every frame only while Nature is on or rain or snow is falling; otherwise it waits until something changes. Shadows
 are drawn once per time of day. How much sky each spot can see is worked out once, at load (`src/openness.js`), and darkens
 the clefts and the feet of the pillars.
 
@@ -123,6 +126,7 @@ the clefts and the feet of the pillars.
 |---|---|
 | `index.html` | Markup, styles and the import map that pins three.js |
 | `src/` | The page's modules |
+| `worker/` | The small server script behind the Live weather |
 | `data/`, `private/` | The data the page loads |
 | `tools/` | Python and Node scripts that fetch and build the data |
 | `tests/` | Tests for the page's logic. `tests/fixtures/` holds a coarse terrain grid they read |
@@ -192,7 +196,7 @@ python3 -I tools/test_tools.py
 
 ## Deploy
 
-The live site is a Cloudflare Worker that serves static files. It is connected to this repository, so every push to `main`
+The live site is a Cloudflare Worker that serves static files and answers one address, `/api/weather`. It is connected to this repository, so every push to `main`
 builds and publishes it. To deploy your own copy:
 
 ```bash
@@ -201,6 +205,16 @@ npx wrangler deploy
 
 Wrangler asks you to log in and which account to use. If your login has only one account, it uses that one without asking.
 `npx wrangler dev` previews the Worker locally.
+
+The Live weather needs a [WeatherXM Pro](https://pro.weatherxm.com) API key. Without one everything else works, and Live says
+it is not available. Store the key as a secret after the first deploy; Wrangler asks for it, so it never ends up in a file:
+
+```bash
+npx wrangler secret put WEATHERXM_API_KEY
+```
+
+To try Live on your computer, put `WEATHERXM_API_KEY=your-key-here` in `.env` and use `npx wrangler dev`: the plain web server
+above has no `/api/weather`. The Worker (`worker/index.js`) keeps each forecast for three hours, so visitors share a few requests a day.
 
 Before it uploads, Wrangler runs `tools/build_site.py`, which copies the files the site needs into `dist/`: `index.html`,
 `src/`, `data/osm.json`, `data/pois.json`, `private/` and `docs/render.jpg`. Nothing else is copied, so your API key and the
@@ -227,7 +241,7 @@ Solar API coverage and quality vary, so run `tools/probe_google.py <lat> <lon>` 
 - Put the camera position in the address, so a link opens on exactly what you see.
 - Fly to a place smoothly when you press "Go there". Now the camera jumps.
 - Add a guided tour of the six monasteries, with their cards.
-- Take the wind, clouds and time of day from the current weather and sun position in Kalampaka, using a free weather API.
+- Take the wind and the time of day from the current weather and sun position in Kalampaka too.
 - Add a list of places to browse and search.
 
 ## Credits and licences

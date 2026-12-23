@@ -11,7 +11,8 @@ and how to run it; this file covers how to change it safely.
   folder.
 - **Never commit** `.env`, `dist/`, or anything in `cache/` other than `cache/osm/raw.json`.
   `.gitignore` already covers them; do not weaken it.
-- **Never print, log or copy the Google key.** It lives in `.env` as `GOOGLE_MAPS_KEY=` and nowhere else.
+- **Never print, log or copy the keys.** The Google key lives in `.env` as `GOOGLE_MAPS_KEY=` and nowhere else. The WeatherXM Pro key
+  is the Worker secret `WEATHERXM_API_KEY` (and a line in `.env` for `wrangler dev`); the page must never see it.
 - **Do not re-fetch the map snapshot.** `cache/osm/raw.json` is pinned: rock outline ids, landmark ids, angles and
   offsets across `src/landmarks/` and the tests depend on its exact content. To add
   area, use `python3 -I tools/fetch_osm.py extend`, which only adds ids that are not there yet.
@@ -34,7 +35,8 @@ the repository. Only rebuilding it needs the Google tiles (see README, "Rebuild 
 Looking at a change in a browser:
 
 - `?view=<name>` jumps to a named view (`home`, `town`, `rocks`, any landmark key, any place id from
-  `data/pois.json`). `?time=dawn|day|dusk|night` sets the light. They combine.
+  `data/pois.json`). `?time=dawn|day|dusk|night` sets the light and
+  `?weather=sun|cloudy|rain|snow|live` the weather. They combine.
 - `window.__diorama` exposes `scene`, `camera`, `renderer`, `controls`, `render()`, `setView(name)`,
   `updateShadows()`, `hf` (the heightfield), `osm`, `treePoints` and `labels`. `window.__life` holds the traffic
   agents while the Nature layer is on.
@@ -71,19 +73,23 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 | `facades.js` | Balconies, awnings, chimneys, solar heaters and stairheads of the generic buildings, merged into two meshes |
 | `landmarks/` | `registry.js` (metadata), `kit.js` (shared parts and materials), `index.js` (placement), one module per landmark |
 | `trees.js` | Instanced trees in 300 m tiles, three detail levels picked per tile, wind sway in the vertex shader |
+| `weather.js` | The Weather switch, falling rain and snow (laid over the picture, not in the model), and `coat`, which lets every standard material turn white or wet |
 | `river.js` | The water strip on the river's measured course; its ripples move only while the Nature layer is on |
 | `labels.js`, `overlap.js`, `controls.js` | HTML labels and pins, overlap culling, the control bar |
 | `pois.js`, `card.js` | Joins the map's places with `data/pois.json`; the info card a pin opens |
 | `life.js`, `lifeplan.js`, `traffic.js` | The Nature layer: clouds, birds, cars (with lights at night) and walkers on the road graph |
 | `geom.js`, `palette.js` | Geometry helpers and seeded random; every colour |
 
+**Live weather.** `worker/index.js` runs on Cloudflare, not in the page. It answers `/api/weather` with `{ weather }`, one of `sun`, `cloudy`,
+`rain`, `snow`, from the WeatherXM Pro forecast for this hour, which it keeps for three hours to spare the key's quota.
+
 **Drawing.** `scene.js` draws on demand. `view.animate(f)` registers a per-frame callback and makes the scene
-redraw continuously until it is removed (only the Nature layer does this). `view.onBeforeRender(f)` calls
+redraw continuously until it is removed (only the Nature layer and falling rain or snow do this). `view.onBeforeRender(f)` calls
 `f(metresPerPixel, metresPerPixelAt)` before each frame (the second gives the value at a point); trees use them to sway
 and to pick each tile's detail level. The shadow map is static:
 after adding or moving anything that casts a shadow, call `view.updateShadows()`. `view.setTime(key)` sets the
 sun, the fill light, the glow, the sky, the haze and the valley mist from the `TIMES` table in `scene.js` and redraws
-the shadows. `scene.js` replaces three.js's fog and custom tone mapping shader chunks for every material; check them
+the shadows; `view.setWeather(key)` changes them by the `WEATHERS` table. `sun`, the default, must leave the picture exactly as `TIMES` has it. `scene.js` replaces three.js's fog and custom tone mapping shader chunks for every material; check them
 when three.js is upgraded, as well as the `onBeforeCompile` hooks in `terrain.js`, `trees.js`, `river.js`, `buildings.js` and `life.js`.
 
 ## Conventions
@@ -110,6 +116,8 @@ when three.js is upgraded, as well as the `onBeforeCompile` hooks in `terrain.js
   `pin: [x, y]` then moves its pin off the map's point.
   `tests/pois.test.js` checks the file.
 - **Add a time of day.** Add a row to `TIMES` in `scene.js` and an option to the switch in `main.js`.
+- **Add a kind of weather.** Add a row to `WEATHERS` in `scene.js` and a name to `NAMES` in `weather.js`; if Live should pick it, also `conditions` in `worker/index.js`.
+- **Add a material.** Create it before `coat(view.scene)` runs in `main.js`, or snow will not settle on it.
 - **Add a named view.** `registerView(key, { x, y, zoom, azimuth, elevation })` in `main.js`.
 - **Add a control.** Use `toggle` or `segmented` from `controls.js` and append to `#ui`.
 - **Add to the Nature layer.** Put the motion maths in `lifeplan.js` or `traffic.js` with a test, and the meshes

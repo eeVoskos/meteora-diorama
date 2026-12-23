@@ -1,8 +1,9 @@
-// Cloudflare Workers, static assets only (no Worker script). Every push to main deploys: Cloudflare's Git connection runs
+// Cloudflare Workers: static files, plus a small script for /api/weather, the only address that is not a file. Every push to main deploys: Cloudflare's Git connection runs
 // "wrangler deploy", which first runs the build command below.
 // The account is not set here on purpose. Wrangler asks which one to use, or set CLOUDFLARE_ACCOUNT_ID.
 {
   "name": "meteora-diorama",
+  "main": "worker/index.js", // needs the secret WEATHERXM_API_KEY; without it only the Live weather is missing
   "compatibility_date": "2026-11-21",
   // watch_dir: without it "wrangler dev" also watches dist/, which the build itself rewrites.
   "build": { "command": "python3 -I tools/build_site.py", "watch_dir": "src" },
