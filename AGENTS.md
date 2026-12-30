@@ -76,6 +76,7 @@ trees and the river's course, `ground.bin` ground classes on a 2 m grid). All of
 | `logo.svg` | The logo's picture, in the title and on the browser tab |
 | `sky.js`, `postcard.js`, `daytime.js` | The sky button and its panel (time, weather, Live); the little pictures on them, drawn as SVG text; the time of day in Kalampaka from the sun's height, for Live |
 | `weather.js` | Falling rain and snow (laid over the picture, not in the model), and `coat`, which lets every standard material turn white or wet |
+| `audio.js` | The sound button's music (`ambient.mp3`, looped) and the nature layers under it, made in the browser; fetches nothing until the first click |
 | `river.js` | The water strip on the river's measured course; its ripples move only while the Nature layer is on |
 | `labels.js`, `overlap.js`, `controls.js` | HTML labels and pins, overlap culling, the control bar |
 | `pois.js`, `card.js` | Joins the map's places with `data/pois.json`; the info card a pin opens |

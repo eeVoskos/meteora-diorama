@@ -33,11 +33,13 @@ export function toggle(text, onChange, { id, lead, on = false } = {}) {
   return b;
 }
 
-// Line icons of the bar, 24 units square.
+// Line icons of the buttons, 24 units square.
 const ICON = {
   pin: 'M12 21c-4-4.2-6.5-7.6-6.5-11a6.5 6.5 0 0 1 13 0c0 3.4-2.5 6.8-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z',
   leaf: 'M5.5 18.5C4 10 9 4.5 19.5 4.5 20 15 14 20 5.5 18.5zM4 20l9.5-9.5',
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  muted: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
+  sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.3a4 4 0 0 1 0 5.4M18.2 6.8a7.5 7.5 0 0 1 0 10.4',
 };
 export function icon(name) {
   const s = document.createElement('span');
