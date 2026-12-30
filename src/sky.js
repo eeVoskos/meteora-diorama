@@ -18,8 +18,9 @@ const make = (tag, className, ...children) => {
   return n;
 };
 
-// ui: the box the panel goes in; bar: its row of buttons; time, weather: from the address, may be missing or wrong.
-export function createSky({ view, ui, bar, time, weather }) {
+// ui: the box the panel goes in; bar: its row of buttons; time, weather: from the address, may be missing or wrong;
+// onChange: told the time and weather shown, now and after every change.
+export function createSky({ view, ui, bar, time, weather, onChange }) {
   const show = createWeather(view);
   const now = { time: view.setTime(time), weather: 'sun' };
   const cards = []; // [node, time or null for the chosen one, weather or null]
@@ -77,6 +78,7 @@ export function createSky({ view, ui, bar, time, weather }) {
     }
     say(timeName, TIME[now.time]);
     say(weatherName, WEATHER[now.weather]);
+    onChange(now.time, now.weather);
   }
   function setTime(t) {
     now.time = view.setTime(t); // redraws the shadows

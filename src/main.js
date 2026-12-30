@@ -21,6 +21,7 @@ import { buildRiver } from './river.js';
 import { icon, say, toggle } from './controls.js';
 import { createSky } from './sky.js';
 import { coat } from './weather.js';
+import { createSound } from './audio.js';
 
 // Measured trees on rock walls come from height errors at cliff edges.
 function offCliffs(points, hf) {
@@ -51,6 +52,23 @@ function showFps(view) {
   view.onRender(() => { frames++; });
   document.addEventListener('visibilitychange', start); // or the time away, when nothing is drawn, would count as slow
   start();
+}
+
+// Off at first: browsers let a page make a sound only after a click.
+function soundButton(sound) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'sound';
+  b.className = 'corner';
+  b.setAttribute('aria-pressed', 'false');
+  b.append(icon('muted'), icon('sound')); // index.html shows the one that fits
+  for (const attr of ['aria-label', 'title']) say(b, { en: 'Sound', el: 'Ήχος' }, attr);
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    sound.toggle(on);
+  });
+  document.getElementById('lang').before(b);
 }
 
 registerView('kastraki', { x: -330, y: 370, zoom: 700, azimuth: 230, elevation: 30 }); // village under Holy Spirit rock
@@ -121,7 +139,9 @@ try {
   coat(view.scene);
   const params = new URLSearchParams(location.search);
   view.setView(params.get('view') ?? 'home');
-  createSky({ view, ui, bar, time: params.get('time'), weather: params.get('weather') }); // draws the shadow map, now that everything is in the scene
+  const sound = createSound();
+  soundButton(sound);
+  createSky({ view, ui, bar, time: params.get('time'), weather: params.get('weather'), onChange: sound.setSky }); // draws the shadow map, now that everything is in the scene
   window.__diorama = { ...view, hf, osm, treePoints, labels };
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) showFps(view); // for development, never on the live site
   requestAnimationFrame(() => {

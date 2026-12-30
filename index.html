@@ -126,8 +126,8 @@
     #dock { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     #by { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
   }
-  /* Top corners: the title on the left, the language and about buttons on the right. The title lets the pointer through to the model. */
-  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 128px); display: flex; align-items: center; gap: 9px;
+  /* Top corners: the title on the left, the sound, language and about buttons on the right. The title lets the pointer through to the model. */
+  #title { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100vw - 176px); display: flex; align-items: center; gap: 9px;
     pointer-events: none; user-select: none; -webkit-user-select: none; text-shadow: 0 0 2px rgba(246, 243, 235, .9), 0 0 8px rgba(246, 243, 235, .9); }
   #title img { flex: none; width: 42px; height: 42px; }
   #title h1 { margin: 0; font: 700 21px/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -.01em; }
@@ -138,8 +138,11 @@
   .corner:hover { background: #fff; }
   #info { font: italic 700 19px/1 Georgia, serif; }
   #lang { right: calc(max(10px, env(safe-area-inset-right)) + 48px); }
+  #sound { right: calc(max(10px, env(safe-area-inset-right)) + 96px); display: grid; place-items: center; }
+  #sound svg { display: block; }
+  #sound[aria-pressed="true"] .icon:first-child, #sound[aria-pressed="false"] .icon:last-child { display: none; }
   /* Frame rate, only when the page is served from this computer (main.js). */
-  #fps { position: fixed; z-index: 2; top: max(18px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 96px); padding: 2px 8px;
+  #fps { position: fixed; z-index: 2; top: calc(max(10px, env(safe-area-inset-top)) + 48px); right: max(10px, env(safe-area-inset-right)); padding: 2px 8px;
     font-size: 12px; font-variant-numeric: tabular-nums; border-radius: 4px; pointer-events: none; background: rgba(246, 243, 235, .78); }
   #fps:empty { display: none; }
   /* No display here: a closed popover is hidden by the browser's own rule. */
@@ -227,6 +230,7 @@
 <p>Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</p>
 <p>Heights and imagery: Google Solar API</p>
 <p>Weather powered by <a href="https://weatherxm.com" target="_blank" rel="noopener">WeatherXM</a></p>
+<p>Music generated with ElevenLabs</p>
 </div>
 <div id="dock">
 <div id="ui"><div id="bar"></div></div>

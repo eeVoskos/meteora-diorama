@@ -47,7 +47,8 @@ The bar at the bottom has the rest:
 - Nature, which is everything that moves. It starts on, unless your system asks for reduced motion.
 - 3D, for a camera with perspective instead of the isometric one.
 
-At the top right, one button switches between English and Greek and "i" shows the data credits.
+At the top right, the speaker turns the sound on: quiet music over a whisper of nature that follows the time and the weather, such as crickets
+at night or soft rain. It is off at first, and nothing of it is downloaded until you turn it on. Next to it, one button switches between English and Greek and "i" shows the data credits.
 
 ### Link to a view
 
@@ -116,6 +117,8 @@ They look the same on every load. The rock under the six monasteries is hidden b
   wet or white. The light for each time and weather is in `src/scene.js` (`TIMES` and `WEATHERS`).
 - `src/life.js` moves the clouds, birds, walkers and cars, and turns the car lights on at night. `src/river.js` draws the
   water.
+- `src/audio.js` plays the sound. The music is one file, `src/ambient.mp3`, whose end is blended into its start so that it loops.
+  Wind, rain, crickets and chimes are worked out in the browser, and `mixFor` sets how loud each one is.
 - `src/pois.js` adds the kinds and descriptions from `data/pois.json` to places the map already names, and new pins for the
   others. `src/labels.js` draws the pins and `src/card.js` the card.
 
@@ -253,11 +256,12 @@ Solar API coverage and quality vary, so run `tools/probe_google.py <lat> <lon>` 
 
 ## Credits and licences
 
-The code is under the [MIT licence](LICENSE). The data has its own terms:
+The code is under the [MIT licence](LICENSE). The data and the music have their own terms:
 
 - Map data (`data/osm.json` and `cache/osm/raw.json`) is © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the Open Database License (ODbL).
 - `private/` is derived from Google Solar API data and is not covered by the MIT licence.
+- The music (`src/ambient.mp3`) was generated with [ElevenLabs](https://elevenlabs.io). It is subject to their terms and is not covered by the MIT licence.
 - The Live weather is powered by [WeatherXM](https://weatherxm.com).
 - The place descriptions in `data/pois.json` come from the author's Tiny Meteora project.
 - `tests/fixtures/heights.*` is derived from AW3D30 © JAXA. Only the tests use it.
