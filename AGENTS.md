@@ -48,6 +48,12 @@ Looking at a change in a browser:
   finish, and take the best of several runs. `gl.finish()` alone gives meaningless numbers, and the first view
   after a load includes warm-up.
 
+## Publishing kit
+
+`publishing/` holds the pictures, videos and copy for sharing the project. It is never deployed: `tools/build_site.py` copies only what it
+lists. `docs/og.jpg` must stay the same file as `publishing/social/og-1200x630.jpg`; when it changes, raise `?v=` in `index.html`. Keep
+every file under 42 MB, and do not use Git LFS.
+
 ## Architecture in one page
 
 **Coordinates.** Local metres from 39.7145° N, 21.6265° E: `x` east, `y` north. Block: x −1840…2400,

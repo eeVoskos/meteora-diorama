@@ -19,7 +19,7 @@ def main():
     shutil.rmtree(DIST, ignore_errors=True)
     os.makedirs(os.path.join(DIST, 'data'))
     shutil.copy2(os.path.join(ROOT, 'index.html'), DIST)
-    shutil.copy2(os.path.join(ROOT, 'docs', 'render.jpg'), DIST)  # og:image in index.html
+    shutil.copy2(os.path.join(ROOT, 'docs', 'og.jpg'), os.path.join(DIST, 'render.jpg'))  # og:image in index.html, at the address it has always had
     for f in ['osm.json', 'pois.json']:  # the page loads nothing else from data/
         shutil.copy2(os.path.join(ROOT, 'data', f), os.path.join(DIST, 'data'))
     for d in ['src', 'private']:

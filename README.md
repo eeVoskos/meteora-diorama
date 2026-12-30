@@ -224,11 +224,12 @@ To try Live on your computer, put `WEATHERXM_API_KEY=your-key-here` in `.env` an
 above has no `/api/weather`. The Worker (`worker/index.js`) keeps each forecast for an hour, so visitors share one request an hour.
 
 Before it uploads, Wrangler runs `tools/build_site.py`, which copies the files the site needs into `dist/`: `index.html`,
-`src/`, `data/osm.json`, `data/pois.json`, `private/` and `docs/render.jpg`. Nothing else is copied, so your API key and the
+`src/`, `data/osm.json`, `data/pois.json`, `private/` and `docs/og.jpg`. Nothing else is copied, so your API key and the
 downloaded tiles stay on your machine. To use another static host, run `python3 -I tools/build_site.py` yourself and upload
 the contents of `dist/`.
 
-`docs/render.jpg` is the picture people see when the link is shared. The tags for that preview, at the top of `index.html`,
+`docs/og.jpg` is the picture people see when the link is shared, a copy of `publishing/social/og-1200x630.jpg`; the site serves it as
+`/render.jpg`. The tags for that preview, at the top of `index.html`,
 contain the site's full address, so change them if yours is different. When the picture changes, raise the number after `?v=` there.
 
 ## Model another place
